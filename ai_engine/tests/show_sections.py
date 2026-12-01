@@ -7,7 +7,7 @@ PROJECT_ROOT = TESTS_DIR.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from ai_engine.section_extractor import extract_experience_projects
+from section_extractor import extract_experience_projects
 from education_certification_extractor import extract_education_certifications
 from pdf_extractor import extract_text
 

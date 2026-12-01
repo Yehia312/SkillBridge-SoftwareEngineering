@@ -1,13 +1,8 @@
-"""Extract experience and project content from CV text."""
-
 from __future__ import annotations
 
 import re
 from collections import defaultdict
 
-
-# Include every supported heading so sections owned by the other extractor
-# close the current section instead of being appended to it.
 _ALIASES = {
     "experience": {
         "experience", "work experience", "professional experience",
@@ -33,7 +28,6 @@ _TARGET_SECTIONS = ("experience", "projects")
 
 
 def extract_experience_projects(text: str) -> dict[str, str]:
-    """Return experience and project sections, using empty strings if absent."""
     if not isinstance(text, str):
         raise TypeError("CV text must be a string.")
 
