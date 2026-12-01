@@ -1,0 +1,5 @@
+fastapi
+pydantic
+email-validator
+pytest
+httpx2
