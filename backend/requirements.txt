@@ -6,3 +6,4 @@ python-multipart
 pypdf
 pytest
 httpx
+httpx2
