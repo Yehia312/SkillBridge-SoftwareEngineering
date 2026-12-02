@@ -16,6 +16,24 @@ uvicorn backend.main:app --reload
 
 API documentation: http://127.0.0.1:8000/docs
 
+## Frontend setup
+
+In another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. The frontend uses `http://127.0.0.1:8000` by default;
+set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` to point it at another backend.
+For a deployed frontend, set `SKILLBRIDGE_FRONTEND_ORIGINS` on the backend to a
+comma-separated list of allowed frontend origins.
+Open the site and upload a text-based PDF CV; no account is required. The upload
+response contains the AI analysis, ranked job matches, recommendations, and a
+saved roadmap with progress tasks. Completing a task updates the saved progress.
+
 Run tests from the repository root:
 
 ```bash
@@ -28,7 +46,7 @@ The current local MVP uses SQLite (`backend/skillbridge.db`, created automatical
 
 - `POST /auth/register` and `POST /auth/login` — create an account / receive a JWT.
 - `GET /auth/me` — current authenticated user.
-- `POST /resumes/upload` — upload a text-based PDF CV (Bearer token required).
+- `POST /resumes/upload` — upload a text-based PDF CV (anonymous upload supported).
 - `GET /resumes/{resume_id}` — retrieve the user's resume skills.
 - `GET /jobs` — sample job catalogue.
 - `POST /jobs/{job_id}/match?resume_id={resume_id}` — calculate match percentage and missing/matched skills.
@@ -40,4 +58,7 @@ The original candidate CRUD and stateless recommendation/roadmap/progress endpoi
 
 ## CV extraction note
 
-The upload endpoint currently uses a lightweight keyword matcher over the required skills in the sample jobs dataset. It supports text-based PDFs, not scanned-image PDFs. This is an MVP adapter and should be replaced or extended with the dedicated CV Analyzer module when that module is available for integration.
+The upload endpoint runs `ai_engine/cv_analyzer.py` and its PDF, section, skill,
+and evidence extractors. Anonymous uploads receive a temporary session token so
+roadmap progress can be saved without showing a sign-in flow. It supports
+text-based PDFs; scanned-image PDFs need OCR support.
