@@ -24,7 +24,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install httpx2
           python -m pip show httpx2
-          pip install fastapi pydantic email-validator pytest pymupdf python-docx
+          python -m pip install fastapi pydantic email-validator pytest pymupdf python-docx
 
       - name: Run AI engine tests
         run: |
