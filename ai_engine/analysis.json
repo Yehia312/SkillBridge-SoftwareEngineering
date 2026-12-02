@@ -1,0 +1,56 @@
+{
+  "skills": [
+    {
+      "name": "AWS",
+      "status": "listed"
+    },
+    {
+      "name": "C++",
+      "status": "listed"
+    },
+    {
+      "name": "Docker",
+      "status": "demonstrated"
+    },
+    {
+      "name": "FastAPI",
+      "status": "listed"
+    },
+    {
+      "name": "Git",
+      "status": "listed"
+    },
+    {
+      "name": "Linux",
+      "status": "listed"
+    },
+    {
+      "name": "Python",
+      "status": "demonstrated"
+    },
+    {
+      "name": "React",
+      "status": "demonstrated"
+    },
+    {
+      "name": "SQL",
+      "status": "demonstrated"
+    }
+  ],
+  "projects": [
+    "Project: Student Management System | 2021\nBuilt a student records application using Python and SQL, with course enrollment and attendance views.",
+    "Project: Community Job Matching Portal | 2020\nCreated a React interface for matching volunteer applicants to community organizations."
+  ],
+  "experience": [
+    "Northstar Learning | Jan 2022 - Present\nRole: Software Engineer\n  • Built REST APIs with Python and SQL for a student enrollment service.\n\n• Developed React dashboards and added Docker-based deployment for the application.\n\nEnvironment: Python, FastAPI, SQL, React, Docker",
+    "Cedar Health Systems | Jun 2020 - Dec 2021\nRole: Junior Developer\n  • Created a Python data import tool that validated appointment records before database updates.\n\n• Wrote SQL queries and worked with clinicians to improve reporting workflows.\n\nEnvironment: Python, SQL, Git, Linux"
+  ],
+  "education": [
+    "Bachelor of Science in Computer Science, Hill Country University, 2020",
+    "Certificate Program in Data Analytics, Austin Technical Institute, 2019"
+  ],
+  "certifications": [
+    "AWS Certified Cloud Practitioner, 2023",
+    "Python Institute Certified Entry-Level Python Programmer, 2022"
+  ]
+}

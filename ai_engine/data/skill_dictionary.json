@@ -1,0 +1,1256 @@
+{
+  "programming_languages": [
+    {
+      "name": "Assembly",
+      "aliases": ["asm"]
+    },
+    {
+      "name": "Bash",
+      "aliases": ["bash shell"]
+    },
+    {
+      "name": "C",
+      "aliases": ["ansi c"]
+    },
+    {
+      "name": "C#",
+      "aliases": ["c sharp", "csharp"]
+    },
+    {
+      "name": "C++",
+      "aliases": ["c plus plus", "cpp"]
+    },
+    {
+      "name": "Clojure",
+      "aliases": []
+    },
+    {
+      "name": "Dart",
+      "aliases": []
+    },
+    {
+      "name": "Go",
+      "aliases": ["golang"]
+    },
+    {
+      "name": "Groovy",
+      "aliases": []
+    },
+    {
+      "name": "Java",
+      "aliases": ["core java"]
+    },
+    {
+      "name": "Java Development Kit",
+      "aliases": ["jdk"]
+    },
+    {
+      "name": "Java EE",
+      "aliases": ["j2ee", "jakarta ee", "java ee"]
+    },
+    {
+      "name": "JavaScript",
+      "aliases": ["ecmascript", "es2015", "es2020", "es6", "js", "vanilla js"]
+    },
+    {
+      "name": "Kotlin",
+      "aliases": []
+    },
+    {
+      "name": "MATLAB",
+      "aliases": []
+    },
+    {
+      "name": "Perl",
+      "aliases": []
+    },
+    {
+      "name": "PHP",
+      "aliases": ["php7", "php8"]
+    },
+    {
+      "name": "POSIX Shell",
+      "aliases": ["posix sh"]
+    },
+    {
+      "name": "PowerShell",
+      "aliases": ["powershell core"]
+    },
+    {
+      "name": "Python",
+      "aliases": ["python3"]
+    },
+    {
+      "name": "R",
+      "aliases": ["r programming"]
+    },
+    {
+      "name": "Ruby",
+      "aliases": ["ruby language"]
+    },
+    {
+      "name": "Rust",
+      "aliases": ["rust lang"]
+    },
+    {
+      "name": "Scala",
+      "aliases": []
+    },
+    {
+      "name": "Swift",
+      "aliases": []
+    },
+    {
+      "name": "TypeScript",
+      "aliases": ["typescript"]
+    },
+    {
+      "name": "Zsh",
+      "aliases": ["z shell"]
+    }
+  ],
+  "frontend": [
+    {
+      "name": "Adobe Flex",
+      "aliases": ["flex framework"]
+    },
+    {
+      "name": "AJAX",
+      "aliases": []
+    },
+    {
+      "name": "Angular",
+      "aliases": []
+    },
+    {
+      "name": "AngularJS",
+      "aliases": ["angular js", "angular.js", "angularjs"]
+    },
+    {
+      "name": "Backbone.js",
+      "aliases": ["backbone", "backbonejs"]
+    },
+    {
+      "name": "Bootstrap",
+      "aliases": []
+    },
+    {
+      "name": "CSS",
+      "aliases": ["css3"]
+    },
+    {
+      "name": "DHTML",
+      "aliases": ["dynamic html"]
+    },
+    {
+      "name": "Dojo Toolkit",
+      "aliases": ["dojo"]
+    },
+    {
+      "name": "Ember.js",
+      "aliases": ["ember js", "emberjs"]
+    },
+    {
+      "name": "Ext JS",
+      "aliases": ["extjs"]
+    },
+    {
+      "name": "Google Web Toolkit",
+      "aliases": ["gwt"]
+    },
+    {
+      "name": "HTML",
+      "aliases": ["html5"]
+    },
+    {
+      "name": "jQuery",
+      "aliases": ["jquery"]
+    },
+    {
+      "name": "JSON",
+      "aliases": ["javascript object notation"]
+    },
+    {
+      "name": "Less",
+      "aliases": ["less.js"]
+    },
+    {
+      "name": "Next.js",
+      "aliases": ["nextjs"]
+    },
+    {
+      "name": "Nuxt.js",
+      "aliases": ["nuxt"]
+    },
+    {
+      "name": "PrimeFaces",
+      "aliases": ["prime faces"]
+    },
+    {
+      "name": "React",
+      "aliases": ["react.js", "reactjs"]
+    },
+    {
+      "name": "Redux",
+      "aliases": []
+    },
+    {
+      "name": "RequireJS",
+      "aliases": ["require js"]
+    },
+    {
+      "name": "RichFaces",
+      "aliases": ["rich faces"]
+    },
+    {
+      "name": "Sass",
+      "aliases": ["scss"]
+    },
+    {
+      "name": "Svelte",
+      "aliases": []
+    },
+    {
+      "name": "SvelteKit",
+      "aliases": []
+    },
+    {
+      "name": "Tailwind CSS",
+      "aliases": ["tailwind", "tailwindcss"]
+    },
+    {
+      "name": "Tiles Framework",
+      "aliases": ["apache tiles"]
+    },
+    {
+      "name": "Vite",
+      "aliases": []
+    },
+    {
+      "name": "Vue.js",
+      "aliases": ["vue", "vuejs"]
+    },
+    {
+      "name": "Webpack",
+      "aliases": []
+    },
+    {
+      "name": "XHTML",
+      "aliases": []
+    },
+    {
+      "name": "XML",
+      "aliases": []
+    },
+    {
+      "name": "XSD",
+      "aliases": ["xml schema definition"]
+    },
+    {
+      "name": "XSLT",
+      "aliases": []
+    }
+  ],
+  "mobile_development": [
+    {
+      "name": "Android",
+      "aliases": ["android development"]
+    },
+    {
+      "name": "Android SDK",
+      "aliases": []
+    },
+    {
+      "name": "Flutter",
+      "aliases": []
+    },
+    {
+      "name": "iOS",
+      "aliases": ["ios development"]
+    },
+    {
+      "name": "Jetpack Compose",
+      "aliases": []
+    },
+    {
+      "name": "Kotlin Multiplatform",
+      "aliases": ["kmp"]
+    },
+    {
+      "name": "React Native",
+      "aliases": ["react-native", "reactnative"]
+    },
+    {
+      "name": "SwiftUI",
+      "aliases": []
+    },
+    {
+      "name": "Xcode",
+      "aliases": []
+    }
+  ],
+  "backend": [
+    {
+      "name": ".NET",
+      "aliases": ["dotnet"]
+    },
+    {
+      "name": "ActiveMQ",
+      "aliases": []
+    },
+    {
+      "name": "Akka",
+      "aliases": ["akka toolkit"]
+    },
+    {
+      "name": "AMQP",
+      "aliases": []
+    },
+    {
+      "name": "Apache Axis",
+      "aliases": ["apache axis 1"]
+    },
+    {
+      "name": "Apache Axis2",
+      "aliases": ["axis 2", "axis2"]
+    },
+    {
+      "name": "Apache Camel",
+      "aliases": []
+    },
+    {
+      "name": "Apache CXF",
+      "aliases": []
+    },
+    {
+      "name": "Apache Kafka",
+      "aliases": ["kafka"]
+    },
+    {
+      "name": "Apache POI",
+      "aliases": []
+    },
+    {
+      "name": "Apollo Server",
+      "aliases": []
+    },
+    {
+      "name": "ASP.NET",
+      "aliases": ["asp net"]
+    },
+    {
+      "name": "Business Process Management",
+      "aliases": ["bpm"]
+    },
+    {
+      "name": "Django",
+      "aliases": []
+    },
+    {
+      "name": "Django REST Framework",
+      "aliases": ["django rest framework", "drf"]
+    },
+    {
+      "name": "Drools",
+      "aliases": []
+    },
+    {
+      "name": "Eclipse Rich Client Platform",
+      "aliases": ["eclipse rcp", "rcp"]
+    },
+    {
+      "name": "EJB",
+      "aliases": ["enterprise java beans"]
+    },
+    {
+      "name": "Entity Framework",
+      "aliases": []
+    },
+    {
+      "name": "Express.js",
+      "aliases": ["express", "expressjs"]
+    },
+    {
+      "name": "FastAPI",
+      "aliases": ["fast api"]
+    },
+    {
+      "name": "Flask",
+      "aliases": []
+    },
+    {
+      "name": "GraphQL",
+      "aliases": []
+    },
+    {
+      "name": "gRPC",
+      "aliases": ["google remote procedure call"]
+    },
+    {
+      "name": "HATEOAS",
+      "aliases": ["hypermedia as the engine of application state"]
+    },
+    {
+      "name": "Hibernate",
+      "aliases": []
+    },
+    {
+      "name": "Hibernate Query Language",
+      "aliases": ["hql"]
+    },
+    {
+      "name": "iBATIS",
+      "aliases": []
+    },
+    {
+      "name": "IBM MQ",
+      "aliases": ["ibm mq series", "mq series", "websphere mq"]
+    },
+    {
+      "name": "ILOG JRules",
+      "aliases": ["ibm ilog jrules", "jrules"]
+    },
+    {
+      "name": "Jackson",
+      "aliases": ["jackson json", "jackson mapper", "jackson mappers"]
+    },
+    {
+      "name": "Java AWT",
+      "aliases": ["abstract window toolkit", "awt"]
+    },
+    {
+      "name": "Java Foundation Classes",
+      "aliases": ["jfc"]
+    },
+    {
+      "name": "Java Persistence API",
+      "aliases": ["jpa"]
+    },
+    {
+      "name": "Java Servlets",
+      "aliases": ["servlet api", "servlets"]
+    },
+    {
+      "name": "Java Swing",
+      "aliases": ["swing"]
+    },
+    {
+      "name": "JavaBeans",
+      "aliases": ["java beans"]
+    },
+    {
+      "name": "JAX-RPC",
+      "aliases": ["java api for xml rpc"]
+    },
+    {
+      "name": "JAX-RS",
+      "aliases": []
+    },
+    {
+      "name": "JAX-WS",
+      "aliases": []
+    },
+    {
+      "name": "JAXB",
+      "aliases": ["java architecture for xml binding", "jax b"]
+    },
+    {
+      "name": "JAXP",
+      "aliases": ["java api for xml processing", "jax p"]
+    },
+    {
+      "name": "jBPM",
+      "aliases": ["jbpm"]
+    },
+    {
+      "name": "JDBC",
+      "aliases": ["java database connectivity"]
+    },
+    {
+      "name": "Jersey",
+      "aliases": ["jersey jax-rs"]
+    },
+    {
+      "name": "JMS",
+      "aliases": ["java message service"]
+    },
+    {
+      "name": "JNDI",
+      "aliases": ["java naming and directory interface"]
+    },
+    {
+      "name": "JSF",
+      "aliases": ["java server faces"]
+    },
+    {
+      "name": "JSP",
+      "aliases": ["java server pages"]
+    },
+    {
+      "name": "JSTL",
+      "aliases": []
+    },
+    {
+      "name": "JTA",
+      "aliases": ["java transaction api"]
+    },
+    {
+      "name": "Laravel",
+      "aliases": []
+    },
+    {
+      "name": "Magento",
+      "aliases": ["magento commerce"]
+    },
+    {
+      "name": "Microservices",
+      "aliases": [
+        "micro services",
+        "micro-services",
+        "microservice architecture"
+      ]
+    },
+    {
+      "name": "Mule ESB",
+      "aliases": ["mulesoft"]
+    },
+    {
+      "name": "MyBatis",
+      "aliases": []
+    },
+    {
+      "name": "NestJS",
+      "aliases": ["nest.js"]
+    },
+    {
+      "name": "Netflix Eureka",
+      "aliases": ["eureka"]
+    },
+    {
+      "name": "Netflix Hystrix",
+      "aliases": ["hystrix"]
+    },
+    {
+      "name": "Netflix Zuul",
+      "aliases": ["zuul"]
+    },
+    {
+      "name": "Node.js",
+      "aliases": ["nodejs"]
+    },
+    {
+      "name": "Protocol Buffers",
+      "aliases": ["protobuf"]
+    },
+    {
+      "name": "RabbitMQ",
+      "aliases": []
+    },
+    {
+      "name": "REST API",
+      "aliases": ["restful api", "restful services"]
+    },
+    {
+      "name": "RMI",
+      "aliases": ["java remote method invocation"]
+    },
+    {
+      "name": "Ruby on Rails",
+      "aliases": ["rails", "ror"]
+    },
+    {
+      "name": "Service-Oriented Architecture",
+      "aliases": ["soa"]
+    },
+    {
+      "name": "SOAP",
+      "aliases": ["simple object access protocol"]
+    },
+    {
+      "name": "Spring AOP",
+      "aliases": ["spring aspect oriented programming"]
+    },
+    {
+      "name": "Spring Batch",
+      "aliases": []
+    },
+    {
+      "name": "Spring Boot",
+      "aliases": ["springboot"]
+    },
+    {
+      "name": "Spring DAO",
+      "aliases": ["spring data access object"]
+    },
+    {
+      "name": "Spring Data",
+      "aliases": ["spring data access"]
+    },
+    {
+      "name": "Spring Framework",
+      "aliases": ["spring core", "spring framework"]
+    },
+    {
+      "name": "Spring Integration",
+      "aliases": []
+    },
+    {
+      "name": "Spring IoC",
+      "aliases": ["spring inversion of control", "spring ioc"]
+    },
+    {
+      "name": "Spring MVC",
+      "aliases": []
+    },
+    {
+      "name": "Spring Security",
+      "aliases": []
+    },
+    {
+      "name": "Spring Test",
+      "aliases": ["spring web test"]
+    },
+    {
+      "name": "Spring Web Flow",
+      "aliases": []
+    },
+    {
+      "name": "Struts",
+      "aliases": ["struts 2"]
+    },
+    {
+      "name": "WSDL",
+      "aliases": ["web services description language"]
+    },
+    {
+      "name": "XStream",
+      "aliases": []
+    }
+  ],
+  "databases": [
+    {
+      "name": "Amazon DynamoDB",
+      "aliases": ["aws dynamodb", "dynamodb"]
+    },
+    {
+      "name": "Cassandra",
+      "aliases": []
+    },
+    {
+      "name": "Cloud Firestore",
+      "aliases": ["firestore"]
+    },
+    {
+      "name": "CouchDB",
+      "aliases": []
+    },
+    {
+      "name": "Elasticsearch",
+      "aliases": ["elastic search"]
+    },
+    {
+      "name": "Firebase",
+      "aliases": []
+    },
+    {
+      "name": "Google BigQuery",
+      "aliases": ["bigquery"]
+    },
+    {
+      "name": "IBM Db2",
+      "aliases": ["db2"]
+    },
+    {
+      "name": "MariaDB",
+      "aliases": []
+    },
+    {
+      "name": "Microsoft SQL Server",
+      "aliases": ["ms sql", "mssql", "sql server"]
+    },
+    {
+      "name": "MongoDB",
+      "aliases": ["mongo", "mongo db"]
+    },
+    {
+      "name": "Mongoose",
+      "aliases": []
+    },
+    {
+      "name": "MySQL",
+      "aliases": ["mysql5.7"]
+    },
+    {
+      "name": "Neo4j",
+      "aliases": []
+    },
+    {
+      "name": "OpenSearch",
+      "aliases": []
+    },
+    {
+      "name": "Oracle Database",
+      "aliases": ["oracle", "oracle 11g", "oracle 12c", "oracle db"]
+    },
+    {
+      "name": "PL/SQL",
+      "aliases": ["plsql"]
+    },
+    {
+      "name": "PostgreSQL",
+      "aliases": ["postgres", "postgressql"]
+    },
+    {
+      "name": "Redis",
+      "aliases": []
+    },
+    {
+      "name": "Snowflake",
+      "aliases": []
+    },
+    {
+      "name": "SQL",
+      "aliases": ["structured query language"]
+    },
+    {
+      "name": "SQLite",
+      "aliases": ["sqlite3"]
+    },
+    {
+      "name": "Supabase",
+      "aliases": []
+    },
+    {
+      "name": "Sybase",
+      "aliases": []
+    },
+    {
+      "name": "T-SQL",
+      "aliases": ["transact sql", "transact-sql"]
+    },
+    {
+      "name": "Valkey",
+      "aliases": []
+    }
+  ],
+  "data_and_machine_learning": [
+    {
+      "name": "Apache Airflow",
+      "aliases": ["airflow"]
+    },
+    {
+      "name": "Apache Spark",
+      "aliases": []
+    },
+    {
+      "name": "Computer Vision",
+      "aliases": []
+    },
+    {
+      "name": "DAX",
+      "aliases": []
+    },
+    {
+      "name": "Deep Learning",
+      "aliases": []
+    },
+    {
+      "name": "Hugging Face Transformers",
+      "aliases": ["huggingface transformers"]
+    },
+    {
+      "name": "Jupyter Notebook",
+      "aliases": ["jupyter"]
+    },
+    {
+      "name": "Keras",
+      "aliases": []
+    },
+    {
+      "name": "LangChain",
+      "aliases": []
+    },
+    {
+      "name": "Large Language Models",
+      "aliases": ["llm", "llms"]
+    },
+    {
+      "name": "LightGBM",
+      "aliases": []
+    },
+    {
+      "name": "LlamaIndex",
+      "aliases": []
+    },
+    {
+      "name": "Machine Learning",
+      "aliases": ["ml"]
+    },
+    {
+      "name": "Matplotlib",
+      "aliases": []
+    },
+    {
+      "name": "MLflow",
+      "aliases": []
+    },
+    {
+      "name": "Natural Language Processing",
+      "aliases": ["nlp"]
+    },
+    {
+      "name": "Neural Networks",
+      "aliases": ["neural network"]
+    },
+    {
+      "name": "NLTK",
+      "aliases": []
+    },
+    {
+      "name": "NumPy",
+      "aliases": []
+    },
+    {
+      "name": "OpenCV",
+      "aliases": []
+    },
+    {
+      "name": "Pandas",
+      "aliases": []
+    },
+    {
+      "name": "Plotly",
+      "aliases": []
+    },
+    {
+      "name": "Power BI",
+      "aliases": ["powerbi"]
+    },
+    {
+      "name": "PySpark",
+      "aliases": []
+    },
+    {
+      "name": "PyTorch",
+      "aliases": ["torch"]
+    },
+    {
+      "name": "Retrieval-Augmented Generation",
+      "aliases": ["rag"]
+    },
+    {
+      "name": "Scikit-learn",
+      "aliases": ["scikit learn", "sklearn"]
+    },
+    {
+      "name": "Seaborn",
+      "aliases": []
+    },
+    {
+      "name": "spaCy",
+      "aliases": []
+    },
+    {
+      "name": "Tableau",
+      "aliases": []
+    },
+    {
+      "name": "TensorFlow",
+      "aliases": []
+    },
+    {
+      "name": "XGBoost",
+      "aliases": []
+    },
+    {
+      "name": "YOLO",
+      "aliases": []
+    }
+  ],
+  "tools_and_devops": [
+    {
+      "name": "Agile",
+      "aliases": ["agile methodology"]
+    },
+    {
+      "name": "Amazon EC2",
+      "aliases": ["ec2"]
+    },
+    {
+      "name": "Amazon ECS",
+      "aliases": ["ecs"]
+    },
+    {
+      "name": "Amazon Elastic Block Store",
+      "aliases": ["amazon ebs", "ebs"]
+    },
+    {
+      "name": "Amazon Machine Image",
+      "aliases": ["ami", "amis"]
+    },
+    {
+      "name": "Amazon RDS",
+      "aliases": ["rds"]
+    },
+    {
+      "name": "Amazon S3",
+      "aliases": ["s3"]
+    },
+    {
+      "name": "Amazon SNS",
+      "aliases": ["aws sns", "simple notification service"]
+    },
+    {
+      "name": "Amazon SQS",
+      "aliases": ["aws sqs", "simple queue service", "sqs"]
+    },
+    {
+      "name": "Amazon Virtual Private Cloud",
+      "aliases": ["amazon vpc", "vpc"]
+    },
+    {
+      "name": "Ansible",
+      "aliases": []
+    },
+    {
+      "name": "Apache Ant",
+      "aliases": ["ant"]
+    },
+    {
+      "name": "Apache Archiva",
+      "aliases": ["archiva"]
+    },
+    {
+      "name": "Apache HTTP Server",
+      "aliases": ["httpd"]
+    },
+    {
+      "name": "Apache Tomcat",
+      "aliases": ["tomcat"]
+    },
+    {
+      "name": "AWS",
+      "aliases": ["amazon web services"]
+    },
+    {
+      "name": "AWS Auto Scaling",
+      "aliases": ["amazon auto scaling", "auto scaling"]
+    },
+    {
+      "name": "AWS Lambda",
+      "aliases": ["lambda function"]
+    },
+    {
+      "name": "AWS SDK",
+      "aliases": ["amazon web services sdk"]
+    },
+    {
+      "name": "Bitbucket",
+      "aliases": []
+    },
+    {
+      "name": "Bower",
+      "aliases": []
+    },
+    {
+      "name": "CentOS",
+      "aliases": []
+    },
+    {
+      "name": "CI/CD",
+      "aliases": ["cicd", "continuous deployment", "continuous integration"]
+    },
+    {
+      "name": "ClearCase",
+      "aliases": ["clear case"]
+    },
+    {
+      "name": "Confluence",
+      "aliases": []
+    },
+    {
+      "name": "Cucumber",
+      "aliases": []
+    },
+    {
+      "name": "CVS",
+      "aliases": []
+    },
+    {
+      "name": "Debian",
+      "aliases": []
+    },
+    {
+      "name": "Docker",
+      "aliases": []
+    },
+    {
+      "name": "Docker Compose",
+      "aliases": ["docker compose", "docker-compose"]
+    },
+    {
+      "name": "Dockerfile",
+      "aliases": []
+    },
+    {
+      "name": "Eclipse",
+      "aliases": []
+    },
+    {
+      "name": "Elastic Load Balancing",
+      "aliases": ["elastic load balance", "elastic load balancer", "elb"]
+    },
+    {
+      "name": "Fiddler",
+      "aliases": ["fiddler classic"]
+    },
+    {
+      "name": "Firebug",
+      "aliases": []
+    },
+    {
+      "name": "Git",
+      "aliases": []
+    },
+    {
+      "name": "GitHub",
+      "aliases": []
+    },
+    {
+      "name": "GitLab",
+      "aliases": []
+    },
+    {
+      "name": "GlassFish",
+      "aliases": []
+    },
+    {
+      "name": "Google Cloud Platform",
+      "aliases": ["gcp", "google cloud"]
+    },
+    {
+      "name": "Gradle",
+      "aliases": []
+    },
+    {
+      "name": "Grafana",
+      "aliases": []
+    },
+    {
+      "name": "Grunt",
+      "aliases": ["grunt.js", "gruntjs"]
+    },
+    {
+      "name": "Gulp",
+      "aliases": ["gulp.js", "gulpjs"]
+    },
+    {
+      "name": "Helm",
+      "aliases": []
+    },
+    {
+      "name": "HTMLUnit",
+      "aliases": ["html unit"]
+    },
+    {
+      "name": "IBM WebSphere Studio Application Developer",
+      "aliases": ["websphere studio application developer", "wsad"]
+    },
+    {
+      "name": "IE Tester",
+      "aliases": ["ie testing", "ietester"]
+    },
+    {
+      "name": "IntelliJ IDEA",
+      "aliases": ["intellij"]
+    },
+    {
+      "name": "Jasmine",
+      "aliases": []
+    },
+    {
+      "name": "JBoss",
+      "aliases": ["j-boss", "wildfly"]
+    },
+    {
+      "name": "JBuilder",
+      "aliases": ["borland jbuilder"]
+    },
+    {
+      "name": "Jenkins",
+      "aliases": ["hudson"]
+    },
+    {
+      "name": "Jira",
+      "aliases": []
+    },
+    {
+      "name": "JMeter",
+      "aliases": ["apache jmeter"]
+    },
+    {
+      "name": "JTest",
+      "aliases": ["parasoft jtest"]
+    },
+    {
+      "name": "JUnit",
+      "aliases": []
+    },
+    {
+      "name": "Karma",
+      "aliases": []
+    },
+    {
+      "name": "Kubernetes",
+      "aliases": ["k8s"]
+    },
+    {
+      "name": "Linux",
+      "aliases": []
+    },
+    {
+      "name": "Log4j",
+      "aliases": ["apache log4j", "log 4j"]
+    },
+    {
+      "name": "macOS",
+      "aliases": ["mac", "mac os", "mac os x", "macintosh"]
+    },
+    {
+      "name": "Maven",
+      "aliases": ["apache maven"]
+    },
+    {
+      "name": "Microsoft Azure",
+      "aliases": ["azure"]
+    },
+    {
+      "name": "Microsoft Visio",
+      "aliases": ["visio"]
+    },
+    {
+      "name": "Mockito",
+      "aliases": []
+    },
+    {
+      "name": "NetBeans",
+      "aliases": []
+    },
+    {
+      "name": "Nginx",
+      "aliases": []
+    },
+    {
+      "name": "npm",
+      "aliases": ["node package manager"]
+    },
+    {
+      "name": "Perforce",
+      "aliases": ["perforce helix core"]
+    },
+    {
+      "name": "Prometheus",
+      "aliases": []
+    },
+    {
+      "name": "Protractor",
+      "aliases": []
+    },
+    {
+      "name": "Rational Application Developer",
+      "aliases": ["ibm rational application developer", "rad"]
+    },
+    {
+      "name": "Rational Rose",
+      "aliases": []
+    },
+    {
+      "name": "RStudio",
+      "aliases": []
+    },
+    {
+      "name": "Scrum",
+      "aliases": ["scrum framework"]
+    },
+    {
+      "name": "Selenium",
+      "aliases": []
+    },
+    {
+      "name": "Selenium Grid",
+      "aliases": ["selenium grid"]
+    },
+    {
+      "name": "Selenium IDE",
+      "aliases": ["selenium ide"]
+    },
+    {
+      "name": "Selenium WebDriver",
+      "aliases": ["selenium webdriver", "webdriver"]
+    },
+    {
+      "name": "SoapUI",
+      "aliases": ["soap ui"]
+    },
+    {
+      "name": "Sonatype Nexus",
+      "aliases": ["nexus", "nexus repository"]
+    },
+    {
+      "name": "Splunk",
+      "aliases": ["splunk spl"]
+    },
+    {
+      "name": "Spring Tool Suite",
+      "aliases": ["sts"]
+    },
+    {
+      "name": "SQL*Plus",
+      "aliases": ["sqlplus"]
+    },
+    {
+      "name": "SVN",
+      "aliases": ["subversion"]
+    },
+    {
+      "name": "Terraform",
+      "aliases": []
+    },
+    {
+      "name": "Toad",
+      "aliases": ["toad for oracle"]
+    },
+    {
+      "name": "Ubuntu",
+      "aliases": []
+    },
+    {
+      "name": "UML",
+      "aliases": ["unified modeling language"]
+    },
+    {
+      "name": "Unix",
+      "aliases": []
+    },
+    {
+      "name": "Visual Studio",
+      "aliases": []
+    },
+    {
+      "name": "Visual Studio Code",
+      "aliases": ["vscode"]
+    },
+    {
+      "name": "WebLogic",
+      "aliases": ["bea weblogic", "web logic"]
+    },
+    {
+      "name": "WebSphere",
+      "aliases": ["ibm websphere", "web sphere"]
+    },
+    {
+      "name": "Windows",
+      "aliases": ["microsoft windows"]
+    }
+  ]
+}
