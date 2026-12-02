@@ -1,9 +1,13 @@
 from pathlib import Path
 import json
-import re
-from typing import Optional
+import os
+import secrets
+import sys
+import tempfile
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Depends, UploadFile, File
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, field_validator
 
@@ -14,7 +18,29 @@ from backend.services.job_matching import calculate_match
 from backend.services.learning_roadmap import generate_roadmap
 from backend.services.progress_tracker import calculate_progress, complete_task
 
+# cv_analyzer uses sibling-module imports, so expose its package directory when
+# the backend is launched from the repository root (or imported by tests).
+AI_ENGINE_PATH = Path(__file__).resolve().parent.parent / "ai_engine"
+if str(AI_ENGINE_PATH) not in sys.path:
+    sys.path.insert(0, str(AI_ENGINE_PATH))
+from ai_engine.cv_analyzer import analyze_cv
+from ai_engine.pdf_extractor import extract_text as extract_cv_text
+
 app = FastAPI(title="SkillBridge API", version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        origin.strip()
+        for origin in os.getenv(
+            "SKILLBRIDGE_FRONTEND_ORIGINS",
+            "http://localhost:3000,http://127.0.0.1:3000",
+        ).split(",")
+        if origin.strip()
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 security = HTTPBearer(auto_error=False)
 
 # Initialize the database and import the provided sample jobs dataset.
@@ -113,33 +139,18 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     return user
 
 
-def extract_pdf_text(content: bytes) -> str:
-    """Extract PDF text with pypdf when installed; fail clearly for scanned PDFs."""
+def get_optional_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Resolve an authenticated user when supplied; allow anonymous CV upload."""
+    if credentials is None:
+        return None
     try:
-        from pypdf import PdfReader
-        import io
-        reader = PdfReader(io.BytesIO(content))
-        return "\n".join(page.extract_text() or "" for page in reader.pages).strip()
-    except ImportError:
-        raise HTTPException(status_code=503, detail="PDF parser is unavailable. Install backend requirements.")
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Could not read PDF: {exc}")
-
-
-def detect_skills(text: str) -> list[str]:
-    """MVP keyword extraction against the skills in the sample job catalogue.
-
-    This is a baseline integration point; the dedicated CV Analyzer can replace
-    this function later without changing the upload API contract.
-    """
-    normalized = re.sub(r"\s+", " ", text).lower()
-    catalog = sorted({skill for job in SAMPLE_JOBS for skill in job.get("required_skills", [])}, key=len, reverse=True)
-    found = []
-    for skill in catalog:
-        pattern = r"(?<![a-z0-9+#.])" + re.escape(skill.lower()) + r"(?![a-z0-9+#.])"
-        if re.search(pattern, normalized):
-            found.append(skill)
-    return found
+        user_id = decode_access_token(credentials.credentials)
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    user = database.get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=401, detail="User no longer exists")
+    return user
 
 
 @app.get("/health")
@@ -176,7 +187,7 @@ def me(user=Depends(get_current_user)):
 
 # CV / Resume ---------------------------------------------------------------
 @app.post("/resumes/upload", status_code=201)
-async def upload_resume(file: UploadFile = File(...), user=Depends(get_current_user)):
+async def upload_resume(file: UploadFile = File(...), user=Depends(get_optional_user)):
     if not file.filename or Path(file.filename).suffix.lower() != ".pdf":
         raise HTTPException(status_code=400, detail="Please upload a PDF CV")
     content = await file.read()
@@ -184,13 +195,65 @@ async def upload_resume(file: UploadFile = File(...), user=Depends(get_current_u
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
     if len(content) > 10 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="PDF must be 10 MB or smaller")
-    extracted_text = extract_pdf_text(content)
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as temporary_file:
+            temporary_file.write(content)
+            temporary_path = Path(temporary_file.name)
+        analysis = analyze_cv(temporary_path)
+        extracted_text = extract_cv_text(temporary_path)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=f"Could not analyze CV: {exc}") from exc
+    finally:
+        if temporary_path:
+            temporary_path.unlink(missing_ok=True)
     if not extracted_text:
         raise HTTPException(status_code=422, detail="No selectable text found. Scanned PDFs need OCR support.")
-    skills = detect_skills(extracted_text)
+    skills = [skill["name"] for skill in analysis["skills"]]
+    session_token = None
+    if user is None:
+        guest_email = f"guest-{uuid4().hex}@guest.skillbridge.local"
+        guest_id = database.create_user("Guest", guest_email, hash_password(secrets.token_urlsafe(32)))
+        user = database.get_user_by_id(guest_id)
+        session_token = create_access_token(guest_id)
     resume_id = database.save_resume(user["id"], Path(file.filename).name, extracted_text, skills)
-    return {"resume_id": resume_id, "filename": Path(file.filename).name,
-            "extracted_skills": skills, "skills_count": len(skills)}
+
+    # Feed the analyzer output through matching and recommendations using the
+    # same sample catalogue that is seeded into the database.
+    job_matches = [
+        {"job_id": job["id"], "title": job["title"], "company": job.get("company", ""),
+         **calculate_match(skills, job.get("required_skills", []))}
+        for job in SAMPLE_JOBS
+    ]
+    job_matches.sort(key=lambda match: (-match["matching_score"], match["job_id"]))
+    recommendations = recommend_jobs(skills, top_n=len(SAMPLE_JOBS), jobs=SAMPLE_JOBS)
+
+    roadmap = None
+    progress = None
+    if recommendations:
+        target_job_id = recommendations[0]["job_id"]
+        target_job = next(job for job in SAMPLE_JOBS if job["id"] == target_job_id)
+        missing_skills = calculate_match(skills, target_job["required_skills"])["missing_skills"]
+        roadmap_data = generate_roadmap(missing_skills)
+        roadmap_id = database.create_roadmap(user["id"], resume_id, target_job_id, roadmap_data)
+        roadmap_tasks = database.list_roadmap_tasks(user["id"], roadmap_id)
+        roadmap = {"roadmap_id": roadmap_id, "job_id": target_job_id,
+                   "missing_skills": missing_skills, "steps": roadmap_data["roadmap"],
+                   "tasks": roadmap_tasks}
+        progress = {"roadmap_id": roadmap_id, **calculate_progress(roadmap_tasks)}
+
+    return {
+        "resume_id": resume_id,
+        "session_token": session_token,
+        "filename": Path(file.filename).name,
+        "analysis": analysis,
+        "extracted_skills": skills,
+        "skills_count": len(skills),
+        "job_matches": job_matches,
+        "recommendations": recommendations,
+        "roadmap": roadmap,
+        "progress": progress,
+    }
 
 
 @app.get("/resumes/{resume_id}")

@@ -4,6 +4,8 @@ pydantic
 email-validator
 python-multipart
 pypdf
+pymupdf
+python-docx
 pytest
 httpx
 httpx2
