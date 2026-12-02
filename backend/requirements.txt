@@ -1,5 +1,9 @@
 fastapi
+uvicorn[standard]
 pydantic
 email-validator
+python-multipart
+pypdf
 pytest
+httpx
 httpx2

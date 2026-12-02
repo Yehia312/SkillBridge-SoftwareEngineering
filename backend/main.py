@@ -1,21 +1,29 @@
-﻿from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, EmailStr, field_validator
+from pathlib import Path
 import json
+import re
+from typing import Optional
 
-from backend.database import (
-    create_table,
-    insert_candidate,
-    get_all_candidates,
-    update_candidate,
-    delete_candidate
-)
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, EmailStr, field_validator
+
+from backend import database
+from backend.auth import hash_password, verify_password, create_access_token, decode_access_token
 from backend.services.recommendation_engine import recommend_jobs
+from backend.services.job_matching import calculate_match
 from backend.services.learning_roadmap import generate_roadmap
 from backend.services.progress_tracker import calculate_progress, complete_task
 
-app = FastAPI(title="SkillBridge API")
+app = FastAPI(title="SkillBridge API", version="1.0.0")
+security = HTTPBearer(auto_error=False)
 
-create_table()
+# Initialize the database and import the provided sample jobs dataset.
+database.create_table()
+JOBS_PATH = Path(__file__).resolve().parent / "data" / "jobs.json"
+with JOBS_PATH.open(encoding="utf-8-sig") as jobs_file:
+    SAMPLE_JOBS = json.load(jobs_file)
+database.seed_jobs(SAMPLE_JOBS)
+
 
 class SkillRequest(BaseModel):
     skills: list[str]
@@ -35,6 +43,8 @@ class ProgressRequest(BaseModel):
 class CompleteTaskRequest(BaseModel):
     tasks: list[dict]
     task_id: int | str
+
+
 class Candidate(BaseModel):
     name: str
     email: EmailStr
@@ -43,7 +53,10 @@ class Candidate(BaseModel):
     @field_validator("name")
     @classmethod
     def clean_name(cls, value):
-        return value.strip()
+        value = value.strip()
+        if not value:
+            raise ValueError("Name cannot be empty")
+        return value
 
     @field_validator("email")
     @classmethod
@@ -53,21 +66,168 @@ class Candidate(BaseModel):
     @field_validator("skills")
     @classmethod
     def clean_skills(cls, value):
-        cleaned_skills = []
-        seen_skills = set()
-
+        cleaned, seen = [], set()
         for skill in value:
             skill = skill.strip()
+            if skill and skill.lower() not in seen:
+                cleaned.append(skill)
+                seen.add(skill.lower())
+        return cleaned
 
-            if skill and skill.lower() not in seen_skills:
-                cleaned_skills.append(skill)
-                seen_skills.add(skill.lower())
 
-        return cleaned_skills
+class RegisterRequest(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value):
+        if not value.strip():
+            raise ValueError("Name cannot be empty")
+        return value.strip()
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value):
+        if len(value) < 8:
+            raise ValueError("Password must be at least 8 characters")
+        return value
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Bearer token required")
+    try:
+        user_id = decode_access_token(credentials.credentials)
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    user = database.get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=401, detail="User no longer exists")
+    return user
+
+
+def extract_pdf_text(content: bytes) -> str:
+    """Extract PDF text with pypdf when installed; fail clearly for scanned PDFs."""
+    try:
+        from pypdf import PdfReader
+        import io
+        reader = PdfReader(io.BytesIO(content))
+        return "\n".join(page.extract_text() or "" for page in reader.pages).strip()
+    except ImportError:
+        raise HTTPException(status_code=503, detail="PDF parser is unavailable. Install backend requirements.")
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Could not read PDF: {exc}")
+
+
+def detect_skills(text: str) -> list[str]:
+    """MVP keyword extraction against the skills in the sample job catalogue.
+
+    This is a baseline integration point; the dedicated CV Analyzer can replace
+    this function later without changing the upload API contract.
+    """
+    normalized = re.sub(r"\s+", " ", text).lower()
+    catalog = sorted({skill for job in SAMPLE_JOBS for skill in job.get("required_skills", [])}, key=len, reverse=True)
+    found = []
+    for skill in catalog:
+        pattern = r"(?<![a-z0-9+#.])" + re.escape(skill.lower()) + r"(?![a-z0-9+#.])"
+        if re.search(pattern, normalized):
+            found.append(skill)
+    return found
+
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+# Authentication -----------------------------------------------------------
+@app.post("/auth/register", status_code=201)
+def register(request: RegisterRequest):
+    try:
+        user_id = database.create_user(request.name, str(request.email).lower(), hash_password(request.password))
+    except Exception as exc:
+        if "UNIQUE" in str(exc).upper():
+            raise HTTPException(status_code=409, detail="An account with this email already exists")
+        raise
+    user = database.get_user_by_id(user_id)
+    return {"access_token": create_access_token(user_id), "token_type": "bearer", "user": user}
+
+
+@app.post("/auth/login")
+def login(request: LoginRequest):
+    user = database.get_user_by_email(str(request.email))
+    if not user or not verify_password(request.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Incorrect email or password")
+    return {"access_token": create_access_token(user["id"]), "token_type": "bearer",
+            "user": database.get_user_by_id(user["id"])}
+
+
+@app.get("/auth/me")
+def me(user=Depends(get_current_user)):
+    return user
+
+
+# CV / Resume ---------------------------------------------------------------
+@app.post("/resumes/upload", status_code=201)
+async def upload_resume(file: UploadFile = File(...), user=Depends(get_current_user)):
+    if not file.filename or Path(file.filename).suffix.lower() != ".pdf":
+        raise HTTPException(status_code=400, detail="Please upload a PDF CV")
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty")
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="PDF must be 10 MB or smaller")
+    extracted_text = extract_pdf_text(content)
+    if not extracted_text:
+        raise HTTPException(status_code=422, detail="No selectable text found. Scanned PDFs need OCR support.")
+    skills = detect_skills(extracted_text)
+    resume_id = database.save_resume(user["id"], Path(file.filename).name, extracted_text, skills)
+    return {"resume_id": resume_id, "filename": Path(file.filename).name,
+            "extracted_skills": skills, "skills_count": len(skills)}
+
+
+@app.get("/resumes/{resume_id}")
+def get_resume(resume_id: int, user=Depends(get_current_user)):
+    # Return only the signed-in user's resume metadata and detected skills.
+    from backend.database import get_connection
+    with get_connection() as connection:
+        row = connection.execute("SELECT id,filename,created_at FROM resumes WHERE id=? AND user_id=?",
+                                 (resume_id, user["id"])).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    return {**dict(row), "skills": database.get_resume_skills(resume_id)}
+
+
+# Jobs and matching ---------------------------------------------------------
+@app.get("/jobs")
+def get_jobs():
+    return database.list_jobs()
+
+
+@app.post("/jobs/{job_id}/match")
+def match_resume_to_job(job_id: int, resume_id: int, user=Depends(get_current_user)):
+    resume = database.get_resume_skills(resume_id)
+    if not resume:
+        # An empty skill list can be valid, so check resume ownership separately.
+        from backend.database import get_connection
+        with get_connection() as connection:
+            exists = connection.execute("SELECT 1 FROM resumes WHERE id=? AND user_id=?", (resume_id, user["id"])).fetchone()
+        if not exists:
+            raise HTTPException(status_code=404, detail="Resume not found")
+    from backend.database import get_connection
+    with get_connection() as connection:
+        job_row = connection.execute("SELECT 1 FROM jobs WHERE id=?", (job_id,)).fetchone()
+    if not job_row:
+        raise HTTPException(status_code=404, detail="Job not found")
+    job = next(j for j in database.list_jobs() if j["id"] == job_id)
+    return {"job_id": job_id, "resume_id": resume_id, **calculate_match(resume, job["required_skills"])}
 
 
 @app.post("/recommendations")
@@ -75,6 +235,51 @@ def recommendations(req: SkillRequest):
     return {"recommendations": recommend_jobs(req.skills, min_score=req.min_score, top_n=req.top_n)}
 
 
+# Persistent roadmap / progress -------------------------------------------
+@app.post("/roadmaps/generate", status_code=201)
+def create_personal_roadmap(resume_id: int, job_id: int, user=Depends(get_current_user)):
+    from backend.database import get_connection
+    with get_connection() as connection:
+        resume_row = connection.execute("SELECT id FROM resumes WHERE id=? AND user_id=?", (resume_id, user["id"])).fetchone()
+        job_row = connection.execute("SELECT id FROM jobs WHERE id=?", (job_id,)).fetchone()
+    if not resume_row:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    if not job_row:
+        raise HTTPException(status_code=404, detail="Job not found")
+    resume_skills = database.get_resume_skills(resume_id)
+    job = next(j for j in database.list_jobs() if j["id"] == job_id)
+    missing = calculate_match(resume_skills, job["required_skills"])["missing_skills"]
+    roadmap_data = generate_roadmap(missing)
+    roadmap_id = database.create_roadmap(user["id"], resume_id, job_id, roadmap_data)
+    tasks = database.list_roadmap_tasks(user["id"], roadmap_id)
+    return {"roadmap_id": roadmap_id, "missing_skills": missing, "tasks": tasks}
+
+
+@app.post("/roadmaps/{roadmap_id}/tasks/{task_id}/complete")
+def complete_persistent_task(roadmap_id: int, task_id: int, user=Depends(get_current_user)):
+    if not database.mark_task_complete(user["id"], roadmap_id, task_id):
+        raise HTTPException(status_code=404, detail="Roadmap task not found")
+    tasks = database.list_roadmap_tasks(user["id"], roadmap_id)
+    summary = calculate_progress([{"id": t["id"], "skill": t["skill_name"],
+                                   "type": t["task_type"], "completed": bool(t["completed"])} for t in tasks])
+    return {"updated": True, "progress": summary, "tasks": tasks}
+
+
+@app.get("/roadmaps/{roadmap_id}/progress")
+def get_persistent_progress(roadmap_id: int, user=Depends(get_current_user)):
+    tasks = database.list_roadmap_tasks(user["id"], roadmap_id)
+    if not tasks:
+        from backend.database import get_connection
+        with get_connection() as connection:
+            exists = connection.execute("SELECT 1 FROM roadmaps WHERE id=? AND user_id=?", (roadmap_id, user["id"])).fetchone()
+        if not exists:
+            raise HTTPException(status_code=404, detail="Roadmap not found")
+    summary = calculate_progress([{"id": t["id"], "skill": t["skill_name"],
+                                   "type": t["task_type"], "completed": bool(t["completed"])} for t in tasks])
+    return {"roadmap_id": roadmap_id, **summary}
+
+
+# Existing stateless roadmap/progress endpoints retained for teammate tests.
 @app.post("/roadmap")
 def roadmap(req: RoadmapRequest):
     return generate_roadmap(req.missing_skills)
@@ -88,68 +293,37 @@ def progress(req: ProgressRequest):
 @app.post("/progress/complete")
 def progress_complete(req: CompleteTaskRequest):
     updated = complete_task(req.tasks, req.task_id)
-    progress_summary = calculate_progress(req.tasks)
-    return {"updated": updated, "progress": progress_summary, "tasks": req.tasks}
+    return {"updated": updated, "progress": calculate_progress(req.tasks), "tasks": req.tasks}
 
+
+# Existing candidate CRUD retained unchanged at the API contract level.
 @app.post("/candidates")
 def create_candidate(candidate: Candidate):
-
     try:
-        insert_candidate(
-            candidate.name,
-            str(candidate.email),
-            json.dumps(candidate.skills)
-        )
-
+        database.insert_candidate(candidate.name, str(candidate.email), json.dumps(candidate.skills))
     except ValueError as error:
-        raise HTTPException(
-            status_code=409,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=409, detail=str(error))
+    return {"message": "Candidate added successfully!"}
 
-    return {
-        "message": "Candidate added successfully!"
-    }
+
 @app.get("/candidates")
 def get_candidates():
-    return get_all_candidates()
+    return database.get_all_candidates()
+
+
 @app.put("/candidates/{candidate_id}")
 def update_candidate_api(candidate_id: int, candidate: Candidate):
-
     try:
-        updated = update_candidate(
-            candidate_id,
-            candidate.name,
-            str(candidate.email),
-            json.dumps(candidate.skills)
-        )
-
+        updated = database.update_candidate(candidate_id, candidate.name, str(candidate.email), json.dumps(candidate.skills))
     except ValueError as error:
-        raise HTTPException(
-            status_code=409,
-            detail=str(error)
-        )
-
+        raise HTTPException(status_code=409, detail=str(error))
     if not updated:
-        raise HTTPException(
-            status_code=404,
-            detail="Candidate not found!"
-        )
+        raise HTTPException(status_code=404, detail="Candidate not found!")
+    return {"message": "Candidate updated successfully!"}
 
-    return {
-        "message": "Candidate updated successfully!"
-    }
+
 @app.delete("/candidates/{candidate_id}")
 def delete_candidate_api(candidate_id: int):
-
-    deleted = delete_candidate(candidate_id)
-
-    if not deleted:
-        raise HTTPException(
-            status_code=404,
-            detail="Candidate not found!"
-        )
-
-    return {
-        "message": "Candidate deleted successfully!"
-    }
+    if not database.delete_candidate(candidate_id):
+        raise HTTPException(status_code=404, detail="Candidate not found!")
+    return {"message": "Candidate deleted successfully!"}
