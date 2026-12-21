@@ -26,10 +26,12 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The frontend uses `http://127.0.0.1:8000` by default;
-set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` to point it at another backend.
-For a deployed frontend, set `SKILLBRIDGE_FRONTEND_ORIGINS` on the backend to a
-comma-separated list of allowed frontend origins.
+Open http://localhost:3000. By default, the frontend connects to port 8000 on
+the same host that served the page. Set `NEXT_PUBLIC_API_URL` in
+`frontend/.env.local` when the API is hosted elsewhere. The API address must be
+reachable from the user's browser. For a deployed frontend, set
+`SKILLBRIDGE_FRONTEND_ORIGINS` on the backend to a comma-separated list of
+allowed frontend origins.
 Open the site and upload a text-based PDF CV; no account is required. The upload
 response contains the AI analysis, ranked job matches, recommendations, and a
 saved roadmap with progress tasks. Completing a task updates the saved progress.

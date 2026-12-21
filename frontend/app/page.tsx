@@ -2,7 +2,14 @@
 
 import { useRef, useState } from "react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+function getApiUrl() {
+  const configuredUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (configuredUrl) return configuredUrl.replace(/\/$/, "");
+
+  // Use the host serving the page so devices accessing the frontend over a
+  // LAN do not try to reach their own loopback interface.
+  return `http://${window.location.hostname}:8000`;
+}
 
 type WorkflowResult = {
   filename: string;
@@ -89,7 +96,7 @@ export default function Home() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const response = await fetch(`${API_URL}/resumes/upload`, {
+      const response = await fetch(`${getApiUrl()}/resumes/upload`, {
         method: "POST",
         body: formData,
       });
@@ -98,7 +105,11 @@ export default function Home() {
       setSessionToken(data.session_token ?? "");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not analyze this CV.",
+        err instanceof TypeError
+          ? "Could not reach the SkillBridge API. Check that the backend is running and NEXT_PUBLIC_API_URL points to an address this browser can reach."
+          : err instanceof Error
+            ? err.message
+            : "Could not analyze this CV.",
       );
     } finally {
       setBusy(false);
@@ -111,7 +122,7 @@ export default function Home() {
     setError("");
     try {
       const response = await fetch(
-        `${API_URL}/roadmaps/${result.roadmap.roadmap_id}/tasks/${taskId}/complete`,
+        `${getApiUrl()}/roadmaps/${result.roadmap.roadmap_id}/tasks/${taskId}/complete`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${sessionToken}` },
