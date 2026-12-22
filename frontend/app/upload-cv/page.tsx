@@ -18,6 +18,12 @@ type WorkflowResult = {
     job_id: number;
     title: string;
     company: string;
+    status: string | null;
+    location: string | null;
+    work_mode: string | null;
+    experience_needed: string | null;
+    education_level: string | null;
+    link: string | null;
     matching_score: number;
     matched_skills: string[];
     missing_skills: string[];
@@ -65,6 +71,8 @@ export default function Home() {
   const [busyTask, setBusyTask] = useState<number | null>(null);
   const [sessionToken, setSessionToken] = useState("");
   const [result, setResult] = useState<WorkflowResult | null>(null);
+  const [visibleJobs, setVisibleJobs] = useState(6);
+  const [showAllSkills, setShowAllSkills] = useState(false);
 
   function handleFile(selected: File | undefined) {
     if (!selected) return;
@@ -95,6 +103,8 @@ export default function Home() {
       });
       const data: WorkflowResult = await readResponse(response);
       setResult(data);
+      setVisibleJobs(6);
+      setShowAllSkills(false);
       setSessionToken(data.session_token ?? "");
     } catch (err) {
       setError(
@@ -189,7 +199,7 @@ export default function Home() {
             <p className="mt-1 text-sm text-gray-600">{result.filename}</p>
             <h3 className="mt-4 font-semibold">Skills</h3>
             <ul className="mt-2 flex flex-wrap gap-2">
-              {result.analysis.skills.map((skill) => (
+              {result.analysis.skills.slice(0, showAllSkills ? undefined : 8).map((skill) => (
                 <li
                   key={skill.name}
                   className="rounded-full bg-blue-50 px-3 py-1 text-sm"
@@ -198,6 +208,16 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+            {result.analysis.skills.length > 8 && (
+              <button
+                type="button"
+                aria-expanded={showAllSkills}
+                onClick={() => setShowAllSkills((shown) => !shown)}
+                className="mt-2 text-sm font-medium text-blue-700 underline"
+              >
+                {showAllSkills ? "Show less" : `Show more (${result.analysis.skills.length - 8})`}
+              </button>
+            )}
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <p>Experience: {result.analysis.experience.length} entries</p>
               <p>Projects: {result.analysis.projects.length} entries</p>
@@ -213,7 +233,9 @@ export default function Home() {
               Job matches and recommendations
             </h2>
             <ul className="mt-3 space-y-3">
-              {result.job_matches.slice(0, 6).map((job) => (
+              {[...result.job_matches]
+                .sort((a, b) => b.matching_score - a.matching_score || a.job_id - b.job_id)
+                .slice(0, visibleJobs).map((job) => (
                 <li
                   key={job.job_id}
                   className="rounded-lg border border-gray-200 p-4"
@@ -224,6 +246,20 @@ export default function Home() {
                     </h3>
                     <strong>{job.matching_score}% match</strong>
                   </div>
+                  <dl className="my-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+                    {[
+                      ["Employment status", job.status],
+                      ["Location", job.location],
+                      ["Work mode", job.work_mode],
+                      ["Experience needed", job.experience_needed],
+                      ["Education level", job.education_level],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt className="font-medium text-gray-600">{label}</dt>
+                        <dd>{value || "Not specified"}</dd>
+                      </div>
+                    ))}
+                  </dl>
                   <p className="mt-1 text-sm">
                     Matched skills:{" "}
                     {job.matched_skills.join(", ") || "None found"}
@@ -232,9 +268,19 @@ export default function Home() {
                     Skills to learn:{" "}
                     {job.missing_skills.join(", ") || "No gaps found"}
                   </p>
+                  {job.link && /^https?:\/\//i.test(job.link) && (
+                    <a className="mt-2 inline-block text-sm font-medium text-blue-700 underline" href={job.link} target="_blank" rel="noopener noreferrer">
+                      View job on Wuzzuf
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
+            {visibleJobs < result.job_matches.length && (
+              <button className="mt-3 rounded border border-gray-300 px-4 py-2 text-sm" onClick={() => setVisibleJobs((count) => count + 6)}>
+                Show more matches
+              </button>
+            )}
           </section>
 
           {result.roadmap && (

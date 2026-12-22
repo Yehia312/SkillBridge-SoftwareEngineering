@@ -14,7 +14,7 @@ from pydantic import BaseModel, EmailStr, field_validator
 from backend import database
 from backend.auth import hash_password, verify_password, create_access_token, decode_access_token
 from backend.services.recommendation_engine import recommend_jobs
-from backend.services.job_matching import calculate_match
+from backend.services.job_matching import calculate_match, rank_jobs
 from backend.services.learning_roadmap import generate_roadmap
 from backend.services.progress_tracker import calculate_progress, complete_task
 
@@ -221,12 +221,7 @@ async def upload_resume(file: UploadFile = File(...), user=Depends(get_optional_
     # Feed the analyzer output through matching and recommendations using the
     # same sample catalogue that is seeded into the database.
     current_jobs = database.list_jobs()
-    job_matches = [
-        {"job_id": job["id"], "title": job["title"], "company": job.get("company", ""),
-         **calculate_match(skills, job.get("required_skills", []))}
-        for job in current_jobs
-    ]
-    job_matches.sort(key=lambda match: (-match["matching_score"], match["job_id"]))
+    job_matches = rank_jobs(skills, current_jobs)
     recommendations = recommend_jobs(skills, top_n=len(current_jobs), jobs=current_jobs)
 
     roadmap = None
