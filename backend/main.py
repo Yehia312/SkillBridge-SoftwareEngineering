@@ -277,8 +277,8 @@ def get_jobs():
 @app.post("/jobs/{job_id}/match")
 def match_resume_to_job(job_id: int, resume_id: int, user=Depends(get_current_user)):
     resume = database.get_resume_skills(resume_id)
-    if not resume:
-        # An empty skill list can be valid, so check resume ownership separately.
+    if True:
+        # Always verify resume ownership.
         from backend.database import get_connection
         with get_connection() as connection:
             exists = connection.execute("SELECT 1 FROM resumes WHERE id=? AND user_id=?", (resume_id, user["id"])).fetchone()
