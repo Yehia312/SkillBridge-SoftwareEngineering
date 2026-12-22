@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 import json
 import os
 import secrets
@@ -17,6 +18,11 @@ from backend.services.recommendation_engine import recommend_jobs
 from backend.services.job_matching import calculate_match
 from backend.services.learning_roadmap import generate_roadmap
 from backend.services.progress_tracker import calculate_progress, complete_task
+from backend.services.design_patterns import (
+    CoverageStrategy, FewestGapsStrategy,
+    RecommendationContext, TaskSubject,
+    ProgressObserver, ActivityObserver
+)
 
 # cv_analyzer uses sibling-module imports, so expose its package directory when
 # the backend is launched from the repository root (or imported by tests).
@@ -55,6 +61,7 @@ class SkillRequest(BaseModel):
     skills: list[str]
     min_score: float = 0.0
     top_n: int = 5
+    strategy: Literal["coverage", "fewest_gaps"] = "coverage"
 
 
 class RoadmapRequest(BaseModel):
@@ -296,7 +303,19 @@ def match_resume_to_job(job_id: int, resume_id: int, user=Depends(get_current_us
 
 @app.post("/recommendations")
 def recommendations(req: SkillRequest):
-    return {"recommendations": recommend_jobs(req.skills, min_score=req.min_score, top_n=req.top_n, jobs=database.list_jobs())}
+    strategy = (
+        CoverageStrategy()
+        if req.strategy == "coverage"
+        else FewestGapsStrategy()
+    )
+
+    context = RecommendationContext(strategy)
+    results = context.recommend(req.skills, database.list_jobs())
+
+    return {"recommendations": [
+        job for job in results
+        if job["matching_score"] >= req.min_score
+    ][:req.top_n]}
 
 
 # Persistent roadmap / progress -------------------------------------------
@@ -324,9 +343,21 @@ def complete_persistent_task(roadmap_id: int, task_id: int, user=Depends(get_cur
     if not database.mark_task_complete(user["id"], roadmap_id, task_id):
         raise HTTPException(status_code=404, detail="Roadmap task not found")
     tasks = database.list_roadmap_tasks(user["id"], roadmap_id)
-    summary = calculate_progress([{"id": t["id"], "skill": t["skill_name"],
-                                   "type": t["task_type"], "completed": bool(t["completed"])} for t in tasks])
-    return {"updated": True, "progress": summary, "tasks": tasks}
+    subject = TaskSubject()
+    progress_observer = ProgressObserver()
+
+    subject.attach(progress_observer)
+    subject.attach(ActivityObserver())
+
+    subject.complete_task(task_id, [
+        {"id": t["id"], "skill": t["skill_name"],
+         "type": t["task_type"], "completed": bool(t["completed"])}
+        for t in tasks
+    ])
+
+    return {"updated": True,
+            "progress": progress_observer.summary,
+            "tasks": tasks}
 
 
 @app.get("/roadmaps/{roadmap_id}/progress")
