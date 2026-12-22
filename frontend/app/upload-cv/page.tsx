@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+import { useAuth } from "../../components/AuthProvider";
+import { API_URL, readResponse, setStoredGuestToken } from "../../lib/api";
 
 type WorkflowResult = {
   filename: string;
@@ -55,14 +56,8 @@ type WorkflowResult = {
   };
 };
 
-async function readResponse(response: Response) {
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok)
-    throw new Error(data.detail ?? "The request failed. Please try again.");
-  return data;
-}
-
 export default function Home() {
+  const { user, token } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
@@ -99,13 +94,19 @@ export default function Home() {
       formData.append("file", file);
       const response = await fetch(`${API_URL}/resumes/upload`, {
         method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: formData,
       });
-      const data: WorkflowResult = await readResponse(response);
+      const data = await readResponse<WorkflowResult>(response);
       setResult(data);
       setVisibleJobs(6);
       setShowAllSkills(false);
-      setSessionToken(data.session_token ?? "");
+      if (data.session_token) {
+        setSessionToken(data.session_token);
+        setStoredGuestToken(data.session_token);
+      } else {
+        setSessionToken("");
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not analyze this CV.",
@@ -116,7 +117,8 @@ export default function Home() {
   }
 
   async function completeTask(taskId: number) {
-    if (!result?.roadmap || !sessionToken) return;
+    const activeToken = token || sessionToken;
+    if (!result?.roadmap || !activeToken) return;
     setBusyTask(taskId);
     setError("");
     try {
@@ -124,10 +126,13 @@ export default function Home() {
         `${API_URL}/roadmaps/${result.roadmap.roadmap_id}/tasks/${taskId}/complete`,
         {
           method: "POST",
-          headers: { Authorization: `Bearer ${sessionToken}` },
+          headers: { Authorization: `Bearer ${activeToken}` },
         },
       );
-      const data = await readResponse(response);
+      const data = await readResponse<{
+        tasks: NonNullable<WorkflowResult["roadmap"]>["tasks"];
+        progress: NonNullable<WorkflowResult["progress"]>;
+      }>(response);
       setResult((current) =>
         current?.roadmap
           ? {
@@ -194,6 +199,28 @@ export default function Home() {
 
       {result && (
         <div className="w-full max-w-4xl space-y-6 rounded-xl bg-white p-6 text-gray-900 shadow-sm">
+          {user ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+              <span>This analysis and roadmap are saved to your account.</span>
+              <Link href="/dashboard" className="font-semibold underline">
+                View Dashboard
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+              <span>
+                Want to keep this CV analysis and track your progress later?
+              </span>
+              <div className="flex gap-3 font-semibold">
+                <Link href="/register?next=/dashboard" className="underline">
+                  Create account
+                </Link>
+                <Link href="/login?next=/dashboard" className="underline">
+                  Log in
+                </Link>
+              </div>
+            </div>
+          )}
           <section>
             <h2 className="text-2xl font-semibold">CV analysis</h2>
             <p className="mt-1 text-sm text-gray-600">{result.filename}</p>
