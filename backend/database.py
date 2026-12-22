@@ -192,7 +192,7 @@ def seed_jobs(jobs: list[dict[str, Any]]):
         for job in jobs:
             job_id = int(job["id"])
             connection.execute(
-                "INSERT OR REPLACE INTO jobs(id,title,company,description) VALUES(?,?,?,?)",
+                "INSERT INTO jobs(id,title,company,description) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title, company=excluded.company, description=excluded.description",
                 (job_id, job.get("title", "Untitled"), job.get("company", ""), job.get("description", "")),
             )
             connection.execute("DELETE FROM job_skills WHERE job_id=?", (job_id,))
