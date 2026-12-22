@@ -43,3 +43,43 @@ def test_roadmap_persistence(tmp_path, monkeypatch):
         ).fetchone()
 
     assert row["job_id"] == 1
+
+
+def test_additional_apis(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DB_PATH", tmp_path / "test.db")
+    monkeypatch.setenv("SKILLBRIDGE_ADMIN_KEY", "test-admin-key")
+    database.create_table()
+
+    user = database.create_user("Student", "student@example.com", "hash")
+    resume = database.save_resume(user, "cv.pdf", "Python", ["Python"])
+
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer " + create_access_token(user)}
+
+    response = client.get("/resumes", headers=headers)
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+    response = client.get(f"/resumes/{resume}/skills", headers=headers)
+    assert response.json()["skills"] == ["Python"]
+
+    job = {
+        "title": "Python Intern",
+        "company": "Demo",
+        "required_skills": ["Python"]
+    }
+
+    assert client.post("/jobs", json=job, headers=headers).status_code == 403
+
+    headers["X-Admin-Key"] = "test-admin-key"
+
+    response = client.post("/jobs", json=job, headers=headers)
+    assert response.status_code == 201
+
+    job_id = response.json()["id"]
+
+    assert client.get(f"/jobs/{job_id}").status_code == 200
+
+    response = client.post("/recommendations", json={"skills": ["Python"]})
+    assert response.status_code == 200
+    assert any(j["job_id"] == job_id for j in response.json()["recommendations"])
