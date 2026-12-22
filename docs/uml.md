@@ -15,19 +15,21 @@ flowchart TD
 ## 2. Use Case Diagram
 
 ```mermaid
-flowchart LR
+graph LR
     U((Student))
+
     subgraph SkillBridge
-        A([Register])
-        B([Login])
-        C([Upload CV])
-        D([View Extracted Skills])
-        E([Browse Jobs])
-        F([Analyze Skill Gaps])
-        G([Generate Roadmap])
-        H([Complete Tasks])
-        I([Track Progress])
+        A("Register")
+        B("Login")
+        C("Upload CV")
+        D("View Extracted Skills")
+        E("Browse Jobs")
+        F("Analyze Skill Gaps")
+        G("Generate Roadmap")
+        H("Complete Tasks")
+        I("Track Progress")
     end
+
     U --- A
     U --- B
     U --- C
@@ -49,40 +51,33 @@ classDiagram
         string email
         string password_hash
     }
-
     class Resume {
         int id
         int user_id
         string filename
-        string extracted_text
     }
-
     class Skill {
         string name
     }
-
     class Job {
         int id
     }
-
     class Roadmap {
         int id
         int user_id
         int resume_id
         int job_id
     }
-
     class RoadmapTask {
         int id
         bool completed
     }
-
-    User "1" --> "0..*" Resume
-    Resume "0..*" -- "0..*" Skill
-    User "1" --> "0..*" Roadmap
+    User --> Resume
+    Resume -- Skill
+    User --> Roadmap
     Roadmap --> Job
     Roadmap --> Resume
-    Roadmap "1" --> "0..*" RoadmapTask
+    Roadmap --> RoadmapTask
 ```
 
 ## 4. Roadmap Sequence Diagram
@@ -126,17 +121,17 @@ sequenceDiagram
 ## 6. Activity Diagram
 
 ```mermaid
-flowchart TD
-    A([Start]) --> B[Register or Login]
-    B --> C[Upload CV]
-    C --> D[Extract Skills]
-    D --> E[Browse Jobs]
-    E --> F[Select Target Job]
-    F --> G[Analyze Skill Gaps]
-    G --> H[Generate Roadmap]
-    H --> I[Complete Learning Task]
-    I --> J[Update Progress]
-    J --> K{All Tasks Completed?}
+graph TD
+    A["Start"] --> B["Register or Login"]
+    B --> C["Upload CV"]
+    C --> D["Extract Skills"]
+    D --> E["Browse Jobs"]
+    E --> F["Select Target Job"]
+    F --> G["Analyze Skill Gaps"]
+    G --> H["Generate Roadmap"]
+    H --> I["Complete Learning Task"]
+    I --> J["Update Progress"]
+    J --> K{"All Tasks Completed?"}
     K -->|No| I
-    K -->|Yes| L([End])
+    K -->|Yes| L["End"]
 ```
