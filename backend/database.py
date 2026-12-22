@@ -6,6 +6,7 @@ tasks and progress records.
 """
 import json
 import sqlite3
+import time
 from pathlib import Path
 from contextlib import contextmanager
 from typing import Any
@@ -98,10 +99,17 @@ def create_table():
             completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(user_id, task_id)
         )""",
+        """CREATE TABLE IF NOT EXISTS revoked_tokens (
+            jti TEXT PRIMARY KEY,
+            expires_at INTEGER NOT NULL
+        )""",
     ]
     with get_connection() as connection:
         for statement in schema:
             connection.execute(statement)
+        user_columns = {row["name"] for row in connection.execute("PRAGMA table_info(users)")}
+        if "token_version" not in user_columns:
+            connection.execute("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0")
         existing = {row["name"] for row in connection.execute("PRAGMA table_info(jobs)")}
         for field in JOB_DETAIL_FIELDS:
             if field not in existing:
@@ -164,6 +172,176 @@ def get_user_by_id(user_id: int):
     with get_connection() as connection:
         row = connection.execute("SELECT id,name,email,created_at FROM users WHERE id=?", (user_id,)).fetchone()
         return dict(row) if row else None
+
+
+def get_user_auth_state(user_id: int):
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT id,name,email,password_hash,token_version,created_at FROM users WHERE id=?",
+            (user_id,),
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def update_user_profile(user_id: int, name: str, email: str):
+    with get_connection() as connection:
+        try:
+            cursor = connection.execute(
+                "UPDATE users SET name=?, email=? WHERE id=?",
+                (name.strip(), email.strip().lower(), user_id),
+            )
+        except sqlite3.IntegrityError as exc:
+            raise ValueError("An account with this email already exists") from exc
+        if cursor.rowcount == 0:
+            return None
+        row = connection.execute(
+            "SELECT id,name,email,created_at FROM users WHERE id=?", (user_id,)
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def update_user_password(user_id: int, password_hash: str) -> int:
+    with get_connection() as connection:
+        connection.execute(
+            "UPDATE users SET password_hash=?, token_version=token_version+1 WHERE id=?",
+            (password_hash, user_id),
+        )
+        row = connection.execute(
+            "SELECT token_version FROM users WHERE id=?", (user_id,)
+        ).fetchone()
+        if not row:
+            raise ValueError("User not found")
+        return int(row["token_version"])
+
+
+def delete_user(user_id: int) -> bool:
+    with get_connection() as connection:
+        cursor = connection.execute("DELETE FROM users WHERE id=?", (user_id,))
+        return cursor.rowcount > 0
+
+
+def revoke_token(jti: str, expires_at: int):
+    now = int(time.time())
+    with get_connection() as connection:
+        connection.execute("DELETE FROM revoked_tokens WHERE expires_at < ?", (now,))
+        connection.execute(
+            "INSERT OR IGNORE INTO revoked_tokens(jti, expires_at) VALUES(?, ?)",
+            (jti, int(expires_at)),
+        )
+
+
+def is_token_revoked(jti: str | None) -> bool:
+    if not jti:
+        return False
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT 1 FROM revoked_tokens WHERE jti=?", (jti,)
+        ).fetchone()
+        return row is not None
+
+
+def list_user_resumes(user_id: int) -> list[dict[str, Any]]:
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT id, filename, created_at FROM resumes WHERE user_id=? ORDER BY id DESC",
+            (user_id,),
+        ).fetchall()
+        output = []
+        for row in rows:
+            skills = [
+                r[0]
+                for r in connection.execute(
+                    "SELECT s.name FROM skills s JOIN resume_skills rs ON rs.skill_id=s.id WHERE rs.resume_id=? ORDER BY s.name",
+                    (row["id"],),
+                ).fetchall()
+            ]
+            output.append({**dict(row), "skills": skills, "skills_count": len(skills)})
+        return output
+
+
+def delete_resume(user_id: int, resume_id: int) -> bool:
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "DELETE FROM resumes WHERE id=? AND user_id=?",
+            (resume_id, user_id),
+        )
+        return cursor.rowcount > 0
+
+
+def list_user_roadmaps(user_id: int) -> list[dict[str, Any]]:
+    with get_connection() as connection:
+        rows = connection.execute(
+            """SELECT r.id, r.resume_id, r.job_id, r.created_at,
+                      res.filename AS resume_filename,
+                      j.title AS job_title, j.company AS job_company
+               FROM roadmaps r
+               LEFT JOIN resumes res ON res.id = r.resume_id
+               LEFT JOIN jobs j ON j.id = r.job_id
+               WHERE r.user_id=?
+               ORDER BY r.id DESC""",
+            (user_id,),
+        ).fetchall()
+        output = []
+        for row in rows:
+            tasks = [
+                dict(t)
+                for t in connection.execute(
+                    "SELECT * FROM roadmap_tasks WHERE roadmap_id=? ORDER BY id",
+                    (row["id"],),
+                ).fetchall()
+            ]
+            output.append({**dict(row), "tasks": tasks})
+        return output
+
+
+def get_user_roadmap(user_id: int, roadmap_id: int) -> dict[str, Any] | None:
+    with get_connection() as connection:
+        row = connection.execute(
+            """SELECT r.id, r.resume_id, r.job_id, r.created_at,
+                      res.filename AS resume_filename,
+                      j.title AS job_title, j.company AS job_company
+               FROM roadmaps r
+               LEFT JOIN resumes res ON res.id = r.resume_id
+               LEFT JOIN jobs j ON j.id = r.job_id
+               WHERE r.id=? AND r.user_id=?""",
+            (roadmap_id, user_id),
+        ).fetchone()
+        if not row:
+            return None
+        tasks = [
+            dict(t)
+            for t in connection.execute(
+                "SELECT * FROM roadmap_tasks WHERE roadmap_id=? ORDER BY id",
+                (roadmap_id,),
+            ).fetchall()
+        ]
+        return {**dict(row), "tasks": tasks}
+
+
+def transfer_guest_data(guest_user_id: int, target_user_id: int) -> dict[str, int]:
+    """Reassign resumes, roadmaps, and progress from a guest account to a signed-in user."""
+    if guest_user_id == target_user_id:
+        return {"resumes_moved": 0, "roadmaps_moved": 0}
+    with get_connection() as connection:
+        guest = connection.execute(
+            "SELECT id, name, email FROM users WHERE id=?", (guest_user_id,)
+        ).fetchone()
+        if not guest or guest["name"] != "Guest" or not guest["email"].endswith("@guest.skillbridge.local"):
+            raise ValueError("Source account is not a temporary guest session")
+        resumes_moved = connection.execute(
+            "UPDATE resumes SET user_id=? WHERE user_id=?",
+            (target_user_id, guest_user_id),
+        ).rowcount
+        roadmaps_moved = connection.execute(
+            "UPDATE roadmaps SET user_id=? WHERE user_id=?",
+            (target_user_id, guest_user_id),
+        ).rowcount
+        connection.execute(
+            "UPDATE OR IGNORE user_progress SET user_id=? WHERE user_id=?",
+            (target_user_id, guest_user_id),
+        )
+        connection.execute("DELETE FROM users WHERE id=?", (guest_user_id,))
+        return {"resumes_moved": int(resumes_moved), "roadmaps_moved": int(roadmaps_moved)}
 
 
 def save_resume(user_id: int, filename: str, extracted_text: str, skills: list[str]) -> int:

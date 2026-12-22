@@ -3,6 +3,7 @@ from typing import Literal
 import json
 import os
 import secrets
+import sqlite3
 import sys
 import tempfile
 from uuid import uuid4
@@ -13,7 +14,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, field_validator
 
 from backend import database
-from backend.auth import hash_password, verify_password, create_access_token, decode_access_token
+from backend.auth import (
+    hash_password, verify_password,
+    create_access_token, decode_access_token_payload,
+)
 from backend.services.recommendation_engine import recommend_jobs
 from backend.services.job_matching import calculate_match, rank_jobs
 from backend.services.learning_roadmap import generate_roadmap
@@ -133,31 +137,69 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class UpdateProfileRequest(BaseModel):
+    name: str
+    email: EmailStr
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value):
+        if not value.strip():
+            raise ValueError("Name cannot be empty")
+        return value.strip()
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value):
+        if len(value) < 8:
+            raise ValueError("New password must be at least 8 characters")
+        return value
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str
+
+
+class ClaimGuestRequest(BaseModel):
+    guest_token: str
+
+
+def _resolve_token_user(credentials: HTTPAuthorizationCredentials):
+    try:
+        token_data = decode_access_token_payload(credentials.credentials)
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    if database.is_token_revoked(token_data.get("jti")):
+        raise HTTPException(status_code=401, detail="Token has been revoked")
+    auth_user = database.get_user_auth_state(token_data["user_id"])
+    if not auth_user:
+        raise HTTPException(status_code=401, detail="User no longer exists")
+    if token_data.get("ver", 0) != int(auth_user.get("token_version", 0)):
+        raise HTTPException(status_code=401, detail="Token is no longer valid")
+    return {
+        "id": auth_user["id"],
+        "name": auth_user["name"],
+        "email": auth_user["email"],
+        "created_at": auth_user["created_at"],
+    }
+
+
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     if credentials is None:
         raise HTTPException(status_code=401, detail="Bearer token required")
-    try:
-        user_id = decode_access_token(credentials.credentials)
-    except ValueError:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-    user = database.get_user_by_id(user_id)
-    if not user:
-        raise HTTPException(status_code=401, detail="User no longer exists")
-    return user
+    return _resolve_token_user(credentials)
 
 
 def get_optional_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     """Resolve an authenticated user when supplied; allow anonymous CV upload."""
     if credentials is None:
         return None
-    try:
-        user_id = decode_access_token(credentials.credentials)
-    except ValueError:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-    user = database.get_user_by_id(user_id)
-    if not user:
-        raise HTTPException(status_code=401, detail="User no longer exists")
-    return user
+    return _resolve_token_user(credentials)
 
 
 @app.get("/health")
@@ -169,27 +211,90 @@ def health():
 @app.post("/auth/register", status_code=201)
 def register(request: RegisterRequest):
     try:
-        user_id = database.create_user(request.name, str(request.email).lower(), hash_password(request.password))
-    except Exception as exc:
-        if "UNIQUE" in str(exc).upper():
-            raise HTTPException(status_code=409, detail="An account with this email already exists")
-        raise
+        user_id = database.create_user(
+            request.name, str(request.email).strip().lower(), hash_password(request.password)
+        )
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(status_code=409, detail="An account with this email already exists") from exc
     user = database.get_user_by_id(user_id)
-    return {"access_token": create_access_token(user_id), "token_type": "bearer", "user": user}
+    return {
+        "access_token": create_access_token(user_id, token_version=0),
+        "token_type": "bearer",
+        "user": user,
+    }
 
 
 @app.post("/auth/login")
 def login(request: LoginRequest):
-    user = database.get_user_by_email(str(request.email))
+    user = database.get_user_by_email(str(request.email).strip().lower())
     if not user or not verify_password(request.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
-    return {"access_token": create_access_token(user["id"]), "token_type": "bearer",
-            "user": database.get_user_by_id(user["id"])}
+    return {
+        "access_token": create_access_token(user["id"], token_version=int(user.get("token_version", 0))),
+        "token_type": "bearer",
+        "user": database.get_user_by_id(user["id"]),
+    }
 
 
 @app.get("/auth/me")
 def me(user=Depends(get_current_user)):
     return user
+
+
+@app.patch("/auth/me")
+def update_profile(request: UpdateProfileRequest, user=Depends(get_current_user)):
+    try:
+        updated = database.update_user_profile(user["id"], request.name, str(request.email))
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if not updated:
+        raise HTTPException(status_code=404, detail="User not found")
+    return updated
+
+
+@app.post("/auth/change-password")
+def change_password(request: ChangePasswordRequest, user=Depends(get_current_user)):
+    auth_user = database.get_user_auth_state(user["id"])
+    if not auth_user or not verify_password(request.current_password, auth_user["password_hash"]):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    if request.current_password == request.new_password:
+        raise HTTPException(status_code=400, detail="New password must be different from your current password")
+    new_version = database.update_user_password(user["id"], hash_password(request.new_password))
+    return {
+        "message": "Password updated successfully",
+        "access_token": create_access_token(user["id"], token_version=new_version),
+        "token_type": "bearer",
+    }
+
+
+@app.post("/auth/logout")
+def logout(credentials: HTTPAuthorizationCredentials = Depends(security), user=Depends(get_current_user)):
+    token_data = decode_access_token_payload(credentials.credentials)
+    if token_data.get("jti"):
+        database.revoke_token(token_data["jti"], token_data["exp"])
+    return {"message": "Logged out successfully"}
+
+
+@app.delete("/auth/me")
+def delete_account(request: DeleteAccountRequest, user=Depends(get_current_user)):
+    auth_user = database.get_user_auth_state(user["id"])
+    if not auth_user or not verify_password(request.password, auth_user["password_hash"]):
+        raise HTTPException(status_code=400, detail="Password is incorrect")
+    database.delete_user(user["id"])
+    return {"message": "Account deleted successfully"}
+
+
+@app.post("/auth/claim-guest")
+def claim_guest_session(request: ClaimGuestRequest, user=Depends(get_current_user)):
+    try:
+        guest_data = decode_access_token_payload(request.guest_token)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid or expired guest session") from exc
+    try:
+        moved = database.transfer_guest_data(guest_data["user_id"], user["id"])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return moved
 
 
 # CV / Resume ---------------------------------------------------------------
@@ -355,6 +460,33 @@ def complete_persistent_task(roadmap_id: int, task_id: int, user=Depends(get_cur
             "tasks": tasks}
 
 
+@app.get("/roadmaps")
+def list_personal_roadmaps(user=Depends(get_current_user)):
+    roadmaps = database.list_user_roadmaps(user["id"])
+    output = []
+    for roadmap in roadmaps:
+        summary = calculate_progress([
+            {"id": t["id"], "skill": t["skill_name"],
+             "type": t["task_type"], "completed": bool(t["completed"])}
+            for t in roadmap["tasks"]
+        ])
+        output.append({**roadmap, "progress": summary})
+    return output
+
+
+@app.get("/roadmaps/{roadmap_id}")
+def get_personal_roadmap(roadmap_id: int, user=Depends(get_current_user)):
+    roadmap = database.get_user_roadmap(user["id"], roadmap_id)
+    if not roadmap:
+        raise HTTPException(status_code=404, detail="Roadmap not found")
+    summary = calculate_progress([
+        {"id": t["id"], "skill": t["skill_name"],
+         "type": t["task_type"], "completed": bool(t["completed"])}
+        for t in roadmap["tasks"]
+    ])
+    return {**roadmap, "progress": summary}
+
+
 @app.get("/roadmaps/{roadmap_id}/progress")
 def get_persistent_progress(roadmap_id: int, user=Depends(get_current_user)):
     tasks = database.list_roadmap_tasks(user["id"], roadmap_id)
@@ -434,13 +566,14 @@ class JobCreateRequest(BaseModel):
 
 @app.get("/resumes")
 def list_user_resumes(user=Depends(get_current_user)):
-    with database.get_connection() as conn:
-        rows = conn.execute(
-            "SELECT id, filename, created_at FROM resumes "
-            "WHERE user_id=? ORDER BY id DESC",
-            (user["id"],)
-        ).fetchall()
-    return [dict(row) for row in rows]
+    return database.list_user_resumes(user["id"])
+
+
+@app.delete("/resumes/{resume_id}")
+def remove_user_resume(resume_id: int, user=Depends(get_current_user)):
+    if not database.delete_resume(user["id"], resume_id):
+        raise HTTPException(status_code=404, detail="Resume not found")
+    return {"message": "Resume deleted successfully"}
 
 
 @app.get("/resumes/{resume_id}/skills")

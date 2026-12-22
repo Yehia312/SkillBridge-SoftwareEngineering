@@ -1,13 +1,21 @@
 ﻿import json
 from pathlib import Path
 
+SKILL_ALIASES = {"software engineering": "software development"}
+
+
+def normalize_skill(skill):
+    key = " ".join(skill.split()).casefold()
+    return SKILL_ALIASES.get(key, key)
+
 def load_jobs(file_path="backend/data/jobs.json"):
     return json.loads(Path(file_path).read_text(encoding="utf-8-sig"))
 
 def calculate_match(user_skills, job_skills):
     if not job_skills: return {"matching_score": 0.0, "matched_skills": [], "missing_skills": []}
-    u = {s.strip().lower(): s.strip() for s in user_skills if s and s.strip()}
-    j = {s.strip().lower(): s.strip() for s in job_skills if s and s.strip()}
+    u = {normalize_skill(s): s.strip() for s in user_skills if s and s.strip()}
+    j = {normalize_skill(s): s.strip() for s in job_skills if s and s.strip()}
+    if not j: return {"matching_score": 0.0, "matched_skills": [], "missing_skills": []}
     m = [j[k] for k in sorted(set(u) & set(j))]
     miss = [j[k] for k in sorted(set(j) - set(u))]
     return {"matching_score": round(len(m)/len(j)*100, 2), "matched_skills": m, "missing_skills": miss}

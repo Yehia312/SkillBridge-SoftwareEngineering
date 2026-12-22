@@ -4,6 +4,14 @@ from backend.services.job_matching import calculate_match, rank_jobs
 from backend.services.recommendation_engine import recommend_jobs
 
 class TestJobMatching(unittest.TestCase):
+    def test_software_engineering_matches_development(self):
+        result = calculate_match(["Software Engineering"], ["Software Development"])
+        self.assertEqual(result["matching_score"], 100.0)
+        self.assertEqual(result["matched_skills"], ["Software Development"])
+        self.assertEqual(result["missing_skills"], [])
+        reverse = calculate_match(["Software Development"], ["Software Engineering"])
+        self.assertEqual(reverse["matching_score"], 100.0)
+
     def test_all(self):
         self.assertEqual(calculate_match(["python", "SQL"], ["Python", "SQL"])["matching_score"], 100.0)
         jobs = [

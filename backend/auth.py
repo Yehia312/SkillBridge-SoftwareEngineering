@@ -31,24 +31,47 @@ def _b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, token_version: int = 0) -> str:
     header = _b64(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
-    payload = _b64(json.dumps({"sub": str(user_id), "exp": int(time.time()) + TOKEN_TTL_SECONDS}, separators=(",", ":")).encode())
+    payload = _b64(
+        json.dumps(
+            {
+                "sub": str(user_id),
+                "exp": int(time.time()) + TOKEN_TTL_SECONDS,
+                "jti": secrets.token_hex(16),
+                "ver": int(token_version),
+            },
+            separators=(",", ":"),
+        ).encode()
+    )
     signing_input = f"{header}.{payload}".encode()
     signature = hmac.new(SECRET_KEY.encode(), signing_input, hashlib.sha256).digest()
     return f"{header}.{payload}.{_b64(signature)}"
 
 
-def decode_access_token(token: str) -> int:
+def decode_access_token_payload(token: str) -> dict:
     try:
         header, payload, signature = token.split(".")
+        header_data = json.loads(base64.urlsafe_b64decode(header + "=" * (-len(header) % 4)))
+        if header_data.get("alg") != "HS256":
+            raise ValueError("Unsupported token algorithm")
         signing_input = f"{header}.{payload}".encode()
         expected = _b64(hmac.new(SECRET_KEY.encode(), signing_input, hashlib.sha256).digest())
         if not hmac.compare_digest(signature, expected):
             raise ValueError("Invalid token signature")
         data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
-        if int(data["exp"]) < int(time.time()):
+        exp = int(data["exp"])
+        if exp < int(time.time()):
             raise ValueError("Token expired")
-        return int(data["sub"])
+        return {
+            "user_id": int(data["sub"]),
+            "exp": exp,
+            "jti": data.get("jti"),
+            "ver": int(data.get("ver", 0)),
+        }
     except Exception as exc:
         raise ValueError("Invalid or expired access token") from exc
+
+
+def decode_access_token(token: str) -> int:
+    return decode_access_token_payload(token)["user_id"]
