@@ -220,19 +220,20 @@ async def upload_resume(file: UploadFile = File(...), user=Depends(get_optional_
 
     # Feed the analyzer output through matching and recommendations using the
     # same sample catalogue that is seeded into the database.
+    current_jobs = database.list_jobs()
     job_matches = [
         {"job_id": job["id"], "title": job["title"], "company": job.get("company", ""),
          **calculate_match(skills, job.get("required_skills", []))}
-        for job in SAMPLE_JOBS
+        for job in current_jobs
     ]
     job_matches.sort(key=lambda match: (-match["matching_score"], match["job_id"]))
-    recommendations = recommend_jobs(skills, top_n=len(SAMPLE_JOBS), jobs=SAMPLE_JOBS)
+    recommendations = recommend_jobs(skills, top_n=len(current_jobs), jobs=current_jobs)
 
     roadmap = None
     progress = None
     if recommendations:
         target_job_id = recommendations[0]["job_id"]
-        target_job = next(job for job in SAMPLE_JOBS if job["id"] == target_job_id)
+        target_job = next(job for job in current_jobs if job["id"] == target_job_id)
         missing_skills = calculate_match(skills, target_job["required_skills"])["missing_skills"]
         roadmap_data = generate_roadmap(missing_skills)
         roadmap_id = database.create_roadmap(user["id"], resume_id, target_job_id, roadmap_data)
@@ -277,8 +278,8 @@ def get_jobs():
 @app.post("/jobs/{job_id}/match")
 def match_resume_to_job(job_id: int, resume_id: int, user=Depends(get_current_user)):
     resume = database.get_resume_skills(resume_id)
-    if not resume:
-        # An empty skill list can be valid, so check resume ownership separately.
+    if True:
+        # Always verify resume ownership.
         from backend.database import get_connection
         with get_connection() as connection:
             exists = connection.execute("SELECT 1 FROM resumes WHERE id=? AND user_id=?", (resume_id, user["id"])).fetchone()
@@ -295,7 +296,7 @@ def match_resume_to_job(job_id: int, resume_id: int, user=Depends(get_current_us
 
 @app.post("/recommendations")
 def recommendations(req: SkillRequest):
-    return {"recommendations": recommend_jobs(req.skills, min_score=req.min_score, top_n=req.top_n)}
+    return {"recommendations": recommend_jobs(req.skills, min_score=req.min_score, top_n=req.top_n, jobs=database.list_jobs())}
 
 
 # Persistent roadmap / progress -------------------------------------------
@@ -390,3 +391,89 @@ def delete_candidate_api(candidate_id: int):
     if not database.delete_candidate(candidate_id):
         raise HTTPException(status_code=404, detail="Candidate not found!")
     return {"message": "Candidate deleted successfully!"}
+
+
+# Additional backend APIs
+import hmac
+from fastapi import Header
+from pydantic import Field
+
+
+class JobCreateRequest(BaseModel):
+    title: str = Field(min_length=1)
+    company: str = Field(min_length=1)
+    description: str = ""
+    required_skills: list[str] = Field(min_length=1)
+
+
+@app.get("/resumes")
+def list_user_resumes(user=Depends(get_current_user)):
+    with database.get_connection() as conn:
+        rows = conn.execute(
+            "SELECT id, filename, created_at FROM resumes "
+            "WHERE user_id=? ORDER BY id DESC",
+            (user["id"],)
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+@app.get("/resumes/{resume_id}/skills")
+def get_user_skills(resume_id: int, user=Depends(get_current_user)):
+    return {
+        "resume_id": resume_id,
+        "skills": get_resume(resume_id, user)["skills"]
+    }
+
+
+@app.get("/jobs/{job_id}")
+def get_job_details(job_id: int):
+    for job in database.list_jobs():
+        if job["id"] == job_id:
+            return job
+    raise HTTPException(status_code=404, detail="Job not found")
+
+
+@app.post("/jobs", status_code=201)
+def add_job(
+    request: JobCreateRequest,
+    user=Depends(get_current_user),
+    x_admin_key: str = Header(default="")
+):
+    admin_key = os.getenv("SKILLBRIDGE_ADMIN_KEY", "")
+
+    if not admin_key or not hmac.compare_digest(x_admin_key.encode(), admin_key.encode()):
+        raise HTTPException(
+            status_code=403,
+            detail="Administrator access required"
+        )
+
+    skills = list(dict.fromkeys(
+        s.strip() for s in request.required_skills if s.strip()
+    ))
+
+    if not request.title.strip() or not request.company.strip() or not skills:
+        raise HTTPException(status_code=422, detail="Invalid job data")
+
+    with database.get_connection() as conn:
+        cursor = conn.execute(
+            "INSERT INTO jobs(title, company, description) VALUES(?,?,?)",
+            (request.title.strip(), request.company.strip(), request.description)
+        )
+        job_id = cursor.lastrowid
+
+        for skill in skills:
+            conn.execute(
+                "INSERT OR IGNORE INTO skills(name) VALUES(?)",
+                (skill,)
+            )
+            skill_id = conn.execute(
+                "SELECT id FROM skills WHERE name=? COLLATE NOCASE",
+                (skill,)
+            ).fetchone()[0]
+
+            conn.execute(
+                "INSERT OR IGNORE INTO job_skills(job_id,skill_id) VALUES(?,?)",
+                (job_id, skill_id)
+            )
+
+    return get_job_details(job_id)

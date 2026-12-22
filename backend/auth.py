@@ -1,4 +1,5 @@
 """Small JWT/password utility module for the MVP."""
+import secrets
 import hashlib
 import hmac
 import os
@@ -6,7 +7,7 @@ import time
 import base64
 import json
 
-SECRET_KEY = os.getenv("SKILLBRIDGE_SECRET_KEY", "dev-only-change-this-secret-key")
+SECRET_KEY = os.getenv("SKILLBRIDGE_SECRET_KEY", secrets.token_urlsafe(48))
 TOKEN_TTL_SECONDS = 60 * 60 * 24
 
 
