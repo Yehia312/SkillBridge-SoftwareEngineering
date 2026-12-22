@@ -11,6 +11,14 @@ python -m venv .venv
 # Windows: .venv\\Scripts\\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r backend/requirements.txt
+```
+
+Keep the virtual environment activated when starting the frontend. The development
+command starts the API on port 8000 automatically. To run the API separately, use
+`uvicorn backend.main:app --reload`.
+
+```bash
+# Optional manual API startup
 uvicorn backend.main:app --reload
 ```
 
@@ -18,7 +26,7 @@ API documentation: http://127.0.0.1:8000/docs
 
 ## Frontend setup
 
-In another terminal:
+From the same activated environment:
 
 ```bash
 cd frontend

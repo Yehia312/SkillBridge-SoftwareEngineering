@@ -102,7 +102,11 @@
     },
     {
       "name": "TypeScript",
-      "aliases": ["typescript"]
+      "aliases": ["typescript", "ts"]
+    },
+    {
+      "name": "Verilog",
+      "aliases": ["systemverilog", "hdl"]
     },
     {
       "name": "Zsh",
@@ -229,6 +233,10 @@
     {
       "name": "Vue.js",
       "aliases": ["vue", "vuejs"]
+    },
+    {
+      "name": "WebSockets",
+      "aliases": ["websocket", "ws"]
     },
     {
       "name": "Webpack",
@@ -511,6 +519,10 @@
       ]
     },
     {
+      "name": "Model Context Protocol",
+      "aliases": ["mcp"]
+    },
+    {
       "name": "Mule ESB",
       "aliases": ["mulesoft"]
     },
@@ -539,6 +551,14 @@
       "aliases": ["nodejs"]
     },
     {
+      "name": "OAuth / OpenID Connect",
+      "aliases": ["oauth", "oauth2", "oidc"]
+    },
+    {
+      "name": "Oracle APEX",
+      "aliases": ["apex", "application express"]
+    },
+    {
       "name": "Protocol Buffers",
       "aliases": ["protobuf"]
     },
@@ -548,7 +568,7 @@
     },
     {
       "name": "REST API",
-      "aliases": ["restful api", "restful services"]
+      "aliases": ["restful api", "restful apis", "restful services"]
     },
     {
       "name": "RMI",
@@ -731,6 +751,17 @@
     {
       "name": "Valkey",
       "aliases": []
+    },
+    {
+      "name": "Vector Databases",
+      "aliases": [
+        "vector db",
+        "pgvector",
+        "qdrant",
+        "milvus",
+        "pinecone",
+        "chromadb"
+      ]
     }
   ],
   "data_and_machine_learning": [
@@ -739,20 +770,32 @@
       "aliases": ["airflow"]
     },
     {
+      "name": "Apache Flink",
+      "aliases": ["flink"]
+    },
+    {
       "name": "Apache Spark",
       "aliases": []
     },
     {
+      "name": "Artificial Intelligence",
+      "aliases": ["ai", "artificial intelligence (ai)"]
+    },
+    {
       "name": "Computer Vision",
-      "aliases": []
+      "aliases": ["cv"]
     },
     {
       "name": "DAX",
       "aliases": []
     },
     {
+      "name": "dbt",
+      "aliases": ["data build tool"]
+    },
+    {
       "name": "Deep Learning",
-      "aliases": []
+      "aliases": ["dl"]
     },
     {
       "name": "Hugging Face Transformers",
@@ -771,8 +814,12 @@
       "aliases": []
     },
     {
+      "name": "LangGraph",
+      "aliases": ["lang graph"]
+    },
+    {
       "name": "Large Language Models",
-      "aliases": ["llm", "llms"]
+      "aliases": ["llm", "llms", "large language models (llms)"]
     },
     {
       "name": "LightGBM",
@@ -825,6 +872,10 @@
     {
       "name": "Power BI",
       "aliases": ["powerbi"]
+    },
+    {
+      "name": "Prompt Engineering",
+      "aliases": ["llm prompting"]
     },
     {
       "name": "PySpark",
@@ -965,6 +1016,10 @@
       "aliases": ["clear case"]
     },
     {
+      "name": "Cloud Deployment",
+      "aliases": ["cloud hosting", "cloud ops"]
+    },
+    {
       "name": "Confluence",
       "aliases": []
     },
@@ -979,6 +1034,10 @@
     {
       "name": "Debian",
       "aliases": []
+    },
+    {
+      "name": "DevSecOps",
+      "aliases": ["secdevops"]
     },
     {
       "name": "Docker",
@@ -1005,6 +1064,10 @@
       "aliases": ["fiddler classic"]
     },
     {
+      "name": "FinOps",
+      "aliases": ["cloud cost optimization"]
+    },
+    {
       "name": "Firebug",
       "aliases": []
     },
@@ -1018,7 +1081,7 @@
     },
     {
       "name": "GitLab",
-      "aliases": []
+      "aliases": ["gitlab"]
     },
     {
       "name": "GlassFish",
@@ -1133,6 +1196,10 @@
       "aliases": []
     },
     {
+      "name": "n8n",
+      "aliases": ["workflow automation"]
+    },
+    {
       "name": "NetBeans",
       "aliases": []
     },
@@ -1143,6 +1210,10 @@
     {
       "name": "npm",
       "aliases": ["node package manager"]
+    },
+    {
+      "name": "Observability",
+      "aliases": ["monitoring", "telemetry", "opentelemetry"]
     },
     {
       "name": "Perforce",
@@ -1251,6 +1322,206 @@
     {
       "name": "Windows",
       "aliases": ["microsoft windows"]
+    }
+  ],
+  "enterprise_and_it_systems": [
+    {
+      "name": "Active Directory",
+      "aliases": ["ad", "windows ad"]
+    },
+    {
+      "name": "Application Object Library",
+      "aliases": ["aol", "oracle aol"]
+    },
+    {
+      "name": "Cybersecurity",
+      "aliases": [
+        "cybersecurity fundamentals",
+        "information security",
+        "infosec",
+        "security"
+      ]
+    },
+    {
+      "name": "Enterprise Resource Planning",
+      "aliases": ["erp"]
+    },
+    {
+      "name": "Firewall Management",
+      "aliases": ["firewall", "firewalls"]
+    },
+    {
+      "name": "Hardware & Help Desk",
+      "aliases": [
+        "hardware",
+        "help desk",
+        "service desk",
+        "it specialist",
+        "installation",
+        "technical support"
+      ]
+    },
+    {
+      "name": "Network Administration",
+      "aliases": ["networking", "network management"]
+    },
+    {
+      "name": "Network Security",
+      "aliases": ["netsec"]
+    },
+    {
+      "name": "Odoo",
+      "aliases": ["odoo erp", "odoo development"]
+    },
+    {
+      "name": "Oracle E-Business Suite",
+      "aliases": [
+        "oracle ebs",
+        "oracle ebs r12",
+        "oracle e-business suite r12",
+        "ebs",
+        "r12",
+        "oracle r12"
+      ]
+    },
+    {
+      "name": "Oracle Process Manufacturing",
+      "aliases": ["opm", "process manufacturing (opm)"]
+    },
+    {
+      "name": "Oracle Purchasing",
+      "aliases": ["ebs purchasing"]
+    },
+    {
+      "name": "SAP",
+      "aliases": ["sap erp"]
+    },
+    {
+      "name": "Server Administration",
+      "aliases": ["server management"]
+    },
+    {
+      "name": "System Administration",
+      "aliases": ["sysadmin", "systems administration"]
+    }
+  ],
+  "engineering_practices_and_soft_skills": [
+    {
+      "name": "Account Management",
+      "aliases": ["client management"]
+    },
+    {
+      "name": "Automation",
+      "aliases": ["process automation", "workflow automation"]
+    },
+    {
+      "name": "Automation Testing",
+      "aliases": ["test automation"]
+    },
+    {
+      "name": "Business Analysis",
+      "aliases": ["ba"]
+    },
+    {
+      "name": "Communication",
+      "aliases": ["stakeholder communication"]
+    },
+    {
+      "name": "Compiler Design",
+      "aliases": ["compilers", "static analysis"]
+    },
+    {
+      "name": "Computer Engineering",
+      "aliases": ["ce", "computer architecture", "digital logic"]
+    },
+    {
+      "name": "Computer Science",
+      "aliases": ["cs", "algorithms", "data structures", "operating systems"]
+    },
+    {
+      "name": "Computer Skills",
+      "aliases": ["it", "information technology", "information technology (it)"]
+    },
+    {
+      "name": "Customer Success",
+      "aliases": ["customer service", "customer support"]
+    },
+    {
+      "name": "Data Migration",
+      "aliases": ["etl migration"]
+    },
+    {
+      "name": "Distributed Systems",
+      "aliases": ["consensus", "fault tolerance"]
+    },
+    {
+      "name": "English",
+      "aliases": ["english proficiency"]
+    },
+    {
+      "name": "Full Stack Development",
+      "aliases": ["full-stack", "fullstack"]
+    },
+    {
+      "name": "Information Systems",
+      "aliases": ["is", "mis"]
+    },
+    {
+      "name": "ISTQB",
+      "aliases": ["istqb certified"]
+    },
+    {
+      "name": "MCSA",
+      "aliases": ["microsoft certified solutions associate"]
+    },
+    {
+      "name": "Negotiation",
+      "aliases": ["sales target", "sales"]
+    },
+    {
+      "name": "Object-Oriented Programming",
+      "aliases": ["oop", "design patterns"]
+    },
+    {
+      "name": "PMP",
+      "aliases": ["project management professional"]
+    },
+    {
+      "name": "Problem-Solving",
+      "aliases": [
+        "problem solving",
+        "troubleshooting",
+        "technical troubleshooting",
+        "debugging"
+      ]
+    },
+    {
+      "name": "Product Management",
+      "aliases": ["product", "software product owner", "product owner"]
+    },
+    {
+      "name": "Project Management",
+      "aliases": ["project", "professional scrum master", "scrum master"]
+    },
+    {
+      "name": "Quality Assurance",
+      "aliases": ["qa", "software testing", "testing"]
+    },
+    {
+      "name": "Software Engineering",
+      "aliases": ["software development", "swe", "system design"]
+    },
+    {
+      "name": "Teamwork",
+      "aliases": ["collaboration"]
+    },
+    {
+      "name": "Time Management",
+      "aliases": ["prioritization"]
+    },
+    {
+      "name": "User Acceptance Testing",
+      "aliases": ["uat"]
     }
   ]
 }
