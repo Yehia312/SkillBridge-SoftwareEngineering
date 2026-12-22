@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from typing import Any
 
 DB_PATH = Path(__file__).resolve().parent / "skillbridge.db"
+JOB_DETAIL_FIELDS = ("status", "location", "work_mode", "experience_needed", "education_level", "link")
 
 
 @contextmanager
@@ -101,6 +102,10 @@ def create_table():
     with get_connection() as connection:
         for statement in schema:
             connection.execute(statement)
+        existing = {row["name"] for row in connection.execute("PRAGMA table_info(jobs)")}
+        for field in JOB_DETAIL_FIELDS:
+            if field not in existing:
+                connection.execute(f"ALTER TABLE jobs ADD COLUMN {field} TEXT")
         connection.commit()
 
 
@@ -195,6 +200,11 @@ def seed_jobs(jobs: list[dict[str, Any]]):
                 "INSERT INTO jobs(id,title,company,description) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title, company=excluded.company, description=excluded.description",
                 (job_id, job.get("title", "Untitled"), job.get("company", ""), job.get("description", "")),
             )
+            assignments = ", ".join(f"{field}=?" for field in JOB_DETAIL_FIELDS)
+            connection.execute(
+                f"UPDATE jobs SET {assignments} WHERE id=?",
+                (*[job.get(field) for field in JOB_DETAIL_FIELDS], job_id),
+            )
             connection.execute("DELETE FROM job_skills WHERE job_id=?", (job_id,))
             for skill in job.get("required_skills", []):
                 connection.execute("INSERT OR IGNORE INTO skills(name) VALUES(?)", (skill,))
@@ -204,7 +214,7 @@ def seed_jobs(jobs: list[dict[str, Any]]):
 
 def list_jobs():
     with get_connection() as connection:
-        jobs = connection.execute("SELECT id,title,company,description FROM jobs ORDER BY id").fetchall()
+        jobs = connection.execute("SELECT * FROM jobs ORDER BY id").fetchall()
         output = []
         for job in jobs:
             skills = connection.execute(
